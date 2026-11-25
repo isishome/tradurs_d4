@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { readFile } from 'node:fs/promises'
 import axios from 'axios'
 import { renderToString } from 'vue/server-renderer'
 import { parse } from '@vue/compiler-dom'
@@ -42,7 +43,7 @@ const contextFor = (url, cookie = '', desktop = false) => {
   }
 }
 
-test('production SSR outputs the shell and localized preload without catalog requests', async () => {
+test('production SSR outputs the localized trade shell without catalog requests', async () => {
   const previous = axios.defaults.adapter
   const requests = []
   axios.defaults.adapter = async config => {
@@ -85,7 +86,6 @@ test('production SSR outputs the shell and localized preload without catalog req
     await Promise.all(contexts.map(context => context.finish()))
     for (const body of html) {
       assertValidShell(body)
-      assert.match(body, /bg-season/)
       assert.match(body, /Tradurs Logo Image/)
       assert.match(body, /trade-placeholder/)
       assert.match(body, /class="[^"]*trade-page-container[^"]*"[^>]*style="[^"]*padding-top:66px/)
@@ -94,8 +94,15 @@ test('production SSR outputs the shell and localized preload without catalog req
       assert.doesNotMatch(body, /class="[^"]*header-(?:wide|narrow)[^"]*"[^>]*style="[^"]*display:none/)
       assert.doesNotMatch(body, /q-spinner/)
     }
-    assert.match(contexts[0]._meta.headTags, /rel="preload"[^>]*season_emblem_ko.webp[^>]*fetchpriority="high"/)
-    assert.match(contexts[1]._meta.headTags, /rel="preload"[^>]*season_emblem_en.webp[^>]*fetchpriority="high"/)
+    for (const [index, locale] of ['ko', 'en'].entries()) {
+      const image = `/images/season/016/season_emblem_${locale}.webp`
+      assert.ok(html[index].includes(image))
+      assert.ok(contexts[index]._meta.headTags.includes(`href="${image}"`))
+      assert.match(contexts[index]._meta.headTags, /rel="preload"[^>]*fetchpriority="high"/)
+      const asset = await readFile(new URL(`../../dist/ssr/client${image}`, import.meta.url))
+      assert.equal(asset.toString('ascii', 8, 12), 'WEBP')
+    }
+    assert.doesNotMatch(html[2], /class="bg-season"/)
     assert.doesNotMatch(contexts[2]._meta.headTags, /rel="preload"/)
     assert.match(contexts[0]._meta.htmlAttrs, /lang=["']?ko\b/)
     assert.match(contexts[1]._meta.htmlAttrs, /lang=["']?en\b/)

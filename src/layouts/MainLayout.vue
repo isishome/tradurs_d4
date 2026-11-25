@@ -198,7 +198,7 @@ watch(
 <template>
   <q-layout view="hHh lpR lFf" :key="mainKey" @scroll="onScroll">
     <div
-      v-show="showSeason"
+      v-if="showSeason"
       class="bg-season"
       :style="`--tradurs-season-image:url('${t('season.bg')}');`"
     ></div>
@@ -474,7 +474,7 @@ watch(
                     <q-badge
                       outline
                       color="primary"
-                      :label="t('runewordKnowledge.seasonOnly')"
+                      :label="t('season15.label')"
                       class="seasonal-beta-badge"
                     />
                   </q-item-section>
@@ -498,7 +498,7 @@ watch(
                     <q-badge
                       outline
                       color="primary"
-                      :label="t('runewordKnowledge.seasonOnly')"
+                      :label="t('season15.label')"
                       class="seasonal-beta-badge"
                     />
                   </q-item-section>
@@ -792,7 +792,7 @@ watch(
                       <q-badge
                         outline
                         color="primary"
-                        :label="t('runewordKnowledge.seasonOnly')"
+                        :label="t('season15.label')"
                         class="seasonal-beta-badge"
                       />
                     </q-item-section>
@@ -815,7 +815,7 @@ watch(
                       <q-badge
                         outline
                         color="primary"
-                        :label="t('runewordKnowledge.seasonOnly')"
+                        :label="t('season15.label')"
                         class="seasonal-beta-badge"
                       />
                     </q-item-section>

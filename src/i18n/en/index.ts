@@ -75,7 +75,7 @@ export default {
     message: 'Do you want to delete this preset?'
   },
   season: {
-    bg: '/images/season/015/season_emblem_en.webp',
+    bg: '/images/season/016/season_emblem_en.webp',
     first: {
       socket:
         'During Season of the Malignant, the more accurately you select the socket type in the accessory item affixes, the more often your items will be seen'
@@ -89,6 +89,7 @@ export default {
     color: 'text-primary'
   },
   season15: {
+    label: 'Season 15',
     mythicConversion: {
       title: 'Direct Mythic Unique Upgrade',
       description:
@@ -97,9 +98,8 @@ export default {
   },
   runewordKnowledge: {
     title: 'Runewords',
-    seasonOnly: 'Season Only',
     description:
-      'Prepare eligible equipment and the required Runes, then combine the Runes in the shown order in the Horadric Cube to create a Runeword item. Browse the recipes, equipment, and attributes for all 19 Season 15 Legacy Runewords. These Runes and Runewords are Season 15 only and may not be available next season.',
+      'Browse all 19 Legacy Runewords from Season 15. Each entry shows the eligible equipment, the order of Runes in the Horadric Cube, and the resulting item’s attributes.',
     search: 'Search runewords, runes, or equipment',
     list: 'Runewords',
     empty: 'No matching runewords found.',
@@ -111,7 +111,7 @@ export default {
   },
   runeUpgradeKnowledge: {
     description:
-      'Combine matching Runes and the specified Gem in the Horadric Cube to craft the next Rune. Browse the 14 Rune upgrades confirmed for Season 15.',
+      'Browse the 14 Horadric Cube Rune upgrades documented in Season 15. Each recipe lists the number of Runes required, any additional Gem, and the resulting Rune.',
     search: 'Search input Rune, output Rune, or Gem',
     list: 'Rune Recipes',
     empty: 'No matching recipes found.',
@@ -124,10 +124,10 @@ export default {
     noGem: 'No additional Gem',
     gapTitle: 'No Sol → Mal Recipe',
     gapDescription:
-      'The currently confirmed recipes do not include an upgrade from Sol to Mal. These are two separate crafting chains.',
+      'The recipes documented in Season 15 do not include an upgrade from Sol to Mal. The two crafting chains are separate.',
     sourceTitle: 'Sources and Data Scope',
     sourceNotice:
-      'This page summarizes current-game information confirmed by community sources. Blizzard has not published an official individual recipe table, and the data may be reviewed again after changes.',
+      'These recipes were documented by the community during Season 15. Blizzard did not publish a table of individual recipes at the time.',
     sourceMobalytics: 'Mobalytics recipe table',
     sourceIcyVeins: 'Icy Veins cross-check',
     sourceD4Guides: 'D4Guides Season 15 Rune overview'
@@ -301,7 +301,7 @@ export default {
   item: {
     hardcore: 'Hardcore',
     softcore: 'Softcore',
-    ladder: "Season of Hell's Legacy",
+    ladder: 'Season of Tyrael’s Gambit',
     seasonal: 'Seasonal',
     eternal: 'Eternal',
     quality: 'Item Quality',
@@ -506,87 +506,23 @@ export default {
     success: 'Your cookie choice has been saved.'
   },
   notice: {
-    title: 'September 27, 2026 Image Recognition and Item Affix Update',
-    top: 'Hello, this is Tradurs.\nWe have improved item image recognition and affix matching, and corrected confirmed item affix data.',
+    title: 'Diablo IV Season 16 · Season of Tyrael’s Gambit',
+    top: 'Blizzard’s scheduled start for Season 16 is December 1, 2026 at 9:30 a.m. PST (December 2 at 2:30 a.m. KST).',
     contents: [
-      { type: 'head', value: 'Improved Item Image Recognition' },
+      { type: 'head', value: 'Choose your trading realm' },
       {
         type: 'list',
-        value:
-          'Improved recognition of Korean item text and numerical values in item images.',
+        value: 'To find or list Season 16 items, select “Season of Tyrael’s Gambit” in the basic filters. Clear it to find Season 15 listings moved to the Eternal Realm. Select Hardcore separately.',
         class: 'text-body1'
       },
+      { type: 'head', value: 'Items carrying over from Season 15' },
       {
         type: 'list',
-        value:
-          'Cropping now preserves the original image quality and selects the entire image by default.',
+        value: 'Blizzard has confirmed that Legacy Uniques, the Annihilus Seal, and the Hellfire Torch Charm will remain in both realms. Check the item’s binding status in game before trading.',
         class: 'text-body1'
       },
-      {
-        type: 'list',
-        value:
-          'Fixed page reloads and recognition failures during image analysis, and improved repeated scans.',
-        class: 'text-body1'
-      },
-      { type: 'head', value: 'More Accurate Affix and Value Matching' },
-      {
-        type: 'list',
-        value:
-          'Fixed default Unique item affixes overwriting recognition results. Recognized affixes and empty sockets are now preserved.',
-        class: 'text-body1'
-      },
-      {
-        type: 'list',
-        value:
-          'Improved extraction of Armor, Item Power, affix values, and Unique effect ranges.',
-        class: 'text-body1'
-      },
-      {
-        type: 'list',
-        value: 'Improved separation of base Armor from bonus Armor, and corrected ring implicit All Resistance being selected as a regular affix.',
-        class: 'text-body1'
-      },
-      {
-        type: 'list',
-        value:
-          'Corrected missing or incorrectly selected affixes on items such as Leoric\'s Crown and Elegy.',
-        class: 'text-body1'
-      },
-      { type: 'head', value: 'Item Affix Corrections' },
-      {
-        type: 'list',
-        value:
-          'Corrected Unique effect wording for Leoric\'s Crown, Elegy, Gauntlets of Sheol, and Infernal Homunculus.',
-        class: 'text-body1'
-      },
-      {
-        type: 'list',
-        value:
-          'Updated the Korean All Resistance label and added flat Fire Resistance and Fire and Holy Damage Multiplier to registration and search.',
-        class: 'text-body1'
-      },
-      {
-        type: 'list',
-        value:
-          'Corrected the Korean Enigma effect text for Evade becoming Sorcerer Teleport, and made its Primary Resource cost editable.',
-        class: 'text-body1'
-      },
-      { type: 'head', value: 'Legendary Aspect Data Update' },
-      {
-        type: 'list',
-        value: 'Updated confirmed Korean and English effect descriptions and value fields for 173 Legendary Aspects.',
-        class: 'text-body1'
-      },
-      {
-        type: 'list',
-        value: 'Reflected updated effects for Starlight, Anger Management, Disobedience, Untimely Death, and other Aspects to improve image recognition and affix selection.',
-        class: 'text-body1'
-      },
-      {
-        type: 'list',
-        value: 'Separated fixed effect values from editable rolls and corrected confirmed Korean terminology, including Greater Demon Skills.',
-        class: 'text-body1'
-      }
+      { type: 'link', name: 'knowledgeRuneword', label: 'Season 15 Runewords' },
+      { type: 'link', name: 'knowledgeRuneRecipe', label: 'Season 15 Rune Crafting Recipes' }
     ],
     bottom: 'Thank you.',
     close: 'Do not show for one week'

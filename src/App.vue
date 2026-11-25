@@ -128,7 +128,7 @@ const notice = reactive<{ open: boolean; close: boolean }>({
   open: false,
   close: false
 })
-const noticeCookie = 'd4.update.20260927.2'
+const noticeCookie = 'd4.update.20261202.1'
 
 const close = () => {
   $q.cookies.set(noticeCookie, 'confirm', { expires: 7, path: '/' })

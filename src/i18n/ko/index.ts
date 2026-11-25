@@ -74,7 +74,7 @@ export default {
     message: '해당 프리셋을 삭제할까요?'
   },
   season: {
-    bg: '/images/season/015/season_emblem_ko.webp',
+    bg: '/images/season/016/season_emblem_ko.webp',
     first: {
       socket:
         '악의 종자 시즌에는 장신구 아이템 옵션의 홈 유형을 정확하게 선택할수록 아이템의 노출 빈도가 높아집니다'
@@ -88,6 +88,7 @@ export default {
     color: 'text-primary'
   },
   season15: {
+    label: '시즌 15',
     mythicConversion: {
       title: '신화 고유 직접 업그레이드',
       description:
@@ -96,9 +97,8 @@ export default {
   },
   runewordKnowledge: {
     title: '룬어 사전',
-    seasonOnly: '시즌 전용',
     description:
-      '적용 가능한 장비와 필요한 룬을 준비한 뒤, 호라드림의 함에서 표시된 순서대로 룬을 조합하면 룬어 아이템을 만들 수 있습니다. 시즌 15 유산 룬어 19종의 조합 순서와 적용 장비, 속성을 확인해 보세요. 해당 룬과 룬어는 시즌 15 전용이며 다음 시즌에는 사용되지 않을 수 있습니다.',
+      '시즌 15의 유산 룬어 19종을 정리했습니다. 각 룬어에 필요한 장비와 호라드림의 함에 넣는 룬 순서, 완성된 아이템의 속성을 확인할 수 있습니다.',
     search: '룬어, 룬 또는 장비 검색',
     list: '룬어',
     empty: '검색 결과가 없습니다.',
@@ -110,7 +110,7 @@ export default {
   },
   runeUpgradeKnowledge: {
     description:
-      '호라드림의 함에서 같은 룬과 지정된 보석을 조합해 다음 단계 룬을 제작할 수 있습니다. 시즌 15에서 확인된 14개 룬 조합을 살펴보세요.',
+      '시즌 15에서 확인된 호라드림의 함 룬 승급 조합법 14개입니다. 각 조합에 필요한 룬의 개수와 추가 보석, 결과 룬을 확인할 수 있습니다.',
     search: '재료 룬, 결과 룬 또는 보석 검색',
     list: '룬 조합',
     empty: '검색 결과가 없습니다.',
@@ -123,10 +123,10 @@ export default {
     noGem: '추가 보석 없음',
     gapTitle: 'Sol → Mal 조합 없음',
     gapDescription:
-      '현재 확인된 레시피에는 솔 룬을 말 룬으로 올리는 조합이 없습니다. 두 조합 사이는 별개의 제작 경로입니다.',
+      '시즌 15에서 확인된 조합법에는 솔 룬을 말 룬으로 올리는 조합이 없습니다. 두 조합 사이는 별개의 제작 경로입니다.',
     sourceTitle: '출처와 데이터 범위',
     sourceNotice:
-      '커뮤니티에서 확인된 현재 게임 정보를 정리한 화면입니다. 블리자드가 개별 레시피 표를 공식 공개한 것은 아니며, 변경 시 다시 검토될 수 있습니다.',
+      '시즌 15 당시 커뮤니티에서 확인한 조합법을 정리했습니다. 블리자드는 당시 개별 조합법 표를 공개하지 않았습니다.',
     sourceMobalytics: 'Mobalytics 레시피 표',
     sourceIcyVeins: 'Icy Veins 교차 확인',
     sourceD4Guides: 'D4Guides 시즌 15 룬 정리'
@@ -295,7 +295,7 @@ export default {
   item: {
     hardcore: '하드코어',
     softcore: '소프트코어',
-    ladder: '지옥의 유산 시즌',
+    ladder: '티리엘의 포석 시즌',
     seasonal: '시즌',
     eternal: '영원',
     quality: '아이템 등급',
@@ -500,87 +500,23 @@ export default {
     success: '쿠키 선택을 저장했습니다.'
   },
   notice: {
-    title: '2026년 9월 27일 이미지 인식 및 아이템 속성 업데이트',
-    top: '안녕하세요, Tradurs입니다.\n아이템 이미지 인식과 속성 필터의 정확도를 개선하고, 확인된 아이템 속성 정보를 보정했습니다.',
+    title: '디아블로 IV 시즌 16 · 티리엘의 포석 시즌',
+    top: '블리자드가 발표한 시즌 16 시작 예정 시각은 2026년 12월 2일 오전 2시 30분(한국 시간)입니다.',
     contents: [
-      { type: 'head', value: '아이템 이미지 인식 개선' },
+      { type: 'head', value: '거래 영역 선택' },
       {
         type: 'list',
-        value:
-          '아이템 이미지의 한글 문구와 수치 인식 정확도를 개선했습니다.',
+        value: '시즌 16 매물을 찾거나 등록하려면 기본 필터에서 ‘티리엘의 포석 시즌’을 선택하세요. 시즌 15에서 영원 영역으로 이관한 매물은 이 선택을 해제하면 찾을 수 있습니다. 하드코어는 별도로 선택하세요.',
         class: 'text-body1'
       },
+      { type: 'head', value: '시즌 15에서 이어지는 아이템' },
       {
         type: 'list',
-        value:
-          '이미지를 자를 때 원본 화질을 유지하도록 개선하고, 기본 선택 영역을 이미지 전체로 변경했습니다.',
+        value: '블리자드는 유산 고유 아이템, 어나이얼러스 문장, 지옥불 횃불 부적이 시즌과 영원 영역 모두에 남는다고 발표했습니다. 각 아이템의 거래 가능 여부는 게임 내 귀속 표시를 확인하세요.',
         class: 'text-body1'
       },
-      {
-        type: 'list',
-        value:
-          '이미지 인식 중 페이지가 새로고침되거나 인식이 실패하던 문제를 수정하고, 여러 이미지를 연속으로 인식하는 동작을 개선했습니다.',
-        class: 'text-body1'
-      },
-      { type: 'head', value: '인식한 속성과 수치 반영 개선' },
-      {
-        type: 'list',
-        value:
-          '고유 아이템의 기본 옵션이 인식 결과를 덮어쓰던 문제를 수정했습니다. 이미지에서 확인된 속성과 빈 홈을 반영합니다.',
-        class: 'text-body1'
-      },
-      {
-        type: 'list',
-        value:
-          '방어도, 아이템 위력, 속성 수치와 고유 효과의 범위를 구분해 읽도록 개선했습니다.',
-        class: 'text-body1'
-      },
-      {
-        type: 'list',
-        value: '장비의 기본 방어도와 추가 방어도를 구분하고, 반지의 기본 모든 저항이 일반 속성으로 잘못 선택되던 문제를 개선했습니다.',
-        class: 'text-body1'
-      },
-      {
-        type: 'list',
-        value:
-          '레오릭의 왕관과 비가 등에서 속성이 누락되거나 다른 속성으로 선택되던 문제를 보정했습니다.',
-        class: 'text-body1'
-      },
-      { type: 'head', value: '아이템 속성 정보 보정' },
-      {
-        type: 'list',
-        value:
-          '레오릭의 왕관, 비가, 황천의 팔목 장갑, 지옥불 호문쿨루스의 고유 효과 문구를 보정했습니다.',
-        class: 'text-body1'
-      },
-      {
-        type: 'list',
-        value:
-          '모든 원소 저항의 표기를 정리하고, 정수 화염 저항과 화염 및 신성 피해 계수를 등록·검색 속성에 추가했습니다.',
-        class: 'text-body1'
-      },
-      {
-        type: 'list',
-        value:
-          '수수께끼의 피하기가 원소술사의 순간이동으로 바뀌는 효과 문구를 보정하고, 소모하는 주 자원 수치를 입력할 수 있도록 변경했습니다.',
-        class: 'text-body1'
-      },
-      { type: 'head', value: '전설 위상 정보 갱신' },
-      {
-        type: 'list',
-        value: '확인된 전설 위상 173종의 한글·영문 효과 문구와 수치 입력 항목을 갱신했습니다.',
-        class: 'text-body1'
-      },
-      {
-        type: 'list',
-        value: '별빛, 분노 관리, 불복, 때 이른 죽음 등의 변경된 효과를 반영하여 이미지 인식과 속성 선택을 개선했습니다.',
-        class: 'text-body1'
-      },
-      {
-        type: 'list',
-        value: '효과의 고정 수치와 입력해야 하는 수치를 구분하고, 대마귀 기술 등 확인된 용어를 보정했습니다.',
-        class: 'text-body1'
-      }
+      { type: 'link', name: 'knowledgeRuneword', label: '시즌 15 룬어 사전' },
+      { type: 'link', name: 'knowledgeRuneRecipe', label: '시즌 15 룬 조합법' }
     ],
     bottom: '감사합니다.',
     close: '1주일 동안 보지 않기'

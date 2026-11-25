@@ -203,10 +203,11 @@ watch(
                 }}
               </q-item-label>
             </q-item-section>
-            <q-item-section side class="recipe-side-section items-end q-gutter-y-xs">
+            <q-item-section side class="recipe-side-section items-end no-wrap">
               <q-badge
                 outline
                 color="primary"
+                class="recipe-chain-badge"
                 :label="t(`runeUpgradeKnowledge.${recipe.chain}Chain`)"
               />
               <img src="/images/icons/chevron_right.svg" width="16" height="16" class="icon list-chevron" alt="" />
@@ -347,10 +348,16 @@ watch(
 }
 
 .recipe-side-section {
-  flex: 0 0 86px;
-  width: 86px;
-  min-width: 86px;
+  flex: 0 0 auto;
+  max-width: 45%;
+  gap: 4px;
   padding-left: 8px;
+}
+
+.recipe-chain-badge {
+  max-width: 100%;
+  white-space: normal;
+  text-align: center;
 }
 
 .recipe-active {
