@@ -78,6 +78,7 @@ const emit = defineEmits([
 const $q = useQuasar()
 const slots: any = useSlots()
 
+const itemStore = useItemStore()
 const {
   filterClasses,
   filterRunesByType,
@@ -94,11 +95,10 @@ const {
   gems,
   elixirs,
   summonings,
-  runewordSets,
   filterRunewordSetRunes,
   tiers,
   storage
-} = useItemStore()
+} = itemStore
 const { t } = useI18n({ useScope: 'global' })
 
 const isSelectableSummoning = (summoning: Summoning) =>
@@ -109,22 +109,33 @@ const isSelectableSummoning = (summoning: Summoning) =>
   summoning.deprecated !== true &&
   summoning.deprecated !== 1
 const summoningOptions = computed(() => summonings.filter(isSelectableSummoning))
-const filterAvailableClasses = (type?: string) =>
-  filterClasses(type).filter(
-    (option) => option.value !== 'runewordset' || storage.data.ladder
-  )
 const isSelectableRunewordSet = (set: RunewordSet) =>
-  set.tradeable !== false &&
-  set.tradeable !== 0 &&
+  (set.tradeable === true || set.tradeable === 1) &&
   set.visible !== false &&
   set.visible !== 0 &&
   set.deprecated !== true &&
   set.deprecated !== 1
+const listingLadder = computed(() =>
+  props.data.itemId ? props.data.ladder : (storage.data.ladder ?? true)
+)
+const selectableRunewordSets = computed(() =>
+  listingLadder.value
+    ? itemStore.runewordSets.filter(isSelectableRunewordSet)
+    : []
+)
+const validateRunewordSet = (value: string) =>
+  selectableRunewordSets.value.some((set) => set.value === value) ||
+  t('item.selectRunewordSet')
+const filterAvailableClasses = (type?: string) =>
+  filterClasses(type).filter(
+    (option) =>
+      option.value !== 'runewordset' || selectableRunewordSets.value.length > 0
+  )
 const typeValue2Needle = ref<string>()
 const runewordSetOptions = computed(() => {
   const needle = typeValue2Needle.value?.trim().toLowerCase()
 
-  return runewordSets.filter(isSelectableRunewordSet).filter((set) => {
+  return selectableRunewordSets.value.filter((set) => {
     if (!needle) return true
 
     return (
@@ -170,7 +181,7 @@ const _typeValue2 = ref<string>(
           : '')
 )
 const runewordSetSelectedLabel = computed(
-  () => runewordSets.find((set) => set.value === _typeValue2.value)?.label
+  () => itemStore.runewordSets.find((set) => set.value === _typeValue2.value)?.label
 )
 const _power = ref<number>(props.data.power)
 const _upgrade = ref<number>(props.data.upgrade)
@@ -393,7 +404,7 @@ const updateTypeValue2 = (val: string | null) => {
 }
 
 watch(
-  () => storage.data.ladder,
+  listingLadder,
   (ladder) => {
     if (ladder || _typeValue1.value !== 'runewordset') return
 
@@ -973,6 +984,7 @@ defineExpose({ scrollEnd })
                 :label="t('item.selectRunewordSet')"
                 dropdown-icon="img:/images/icons/dropdown.svg"
                 :options="runewordSetOptions"
+                :rules="[validateRunewordSet]"
                 popup-content-class="scroll bordered limit-select"
                 options-dense
                 @update:model-value="updateTypeValue2"
