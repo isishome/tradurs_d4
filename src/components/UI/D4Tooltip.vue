@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { ref } from 'vue'
-import { useQuasar, uid, QTooltip } from 'quasar'
+import { computed } from 'vue'
+import { QMenu, QPopupProxy, useQuasar } from 'quasar'
 
 interface IProps {
   anchor?: 'top left'
@@ -41,6 +41,7 @@ interface IProps {
   offset?: [number, number],
   behavior?: 'desktop' | 'mobile' | 'auto',
   keep?: boolean,
+  buttonLabel?: string,
   padding?: string,
   dark?: boolean
 }
@@ -54,80 +55,42 @@ const props = withDefaults(defineProps<IProps>(), {
   offset: () => [10, 10],
   behavior: 'auto',
   keep: false,
+  buttonLabel: 'Tradurs Tooltip Button',
   padding: 'md',
   dark: undefined
 })
 
 const $q = useQuasar()
-const id = uid()
-const target = ref<boolean | string>(true)
-const tooltipRef = ref<QTooltip>()
-
-const show = () => {
-  if (props.keep) {
-    tooltipRef.value?.contentEl?.classList.add('keep-tooltip')
-    target.value = `div[data-tooltip-id="${id}"]`
-  }
-}
-
-const beforeHide = () => {
-  if (props.keep) {
-    tooltipRef.value?.contentEl?.classList.remove('keep-tooltip')
-    target.value = true
-  }
-}
+const desktop = computed(() => !$q.platform.is.mobile || props.behavior === 'desktop')
+const placement = computed(() => ({
+  anchor: props.anchor,
+  self: props.self,
+  offset: props.offset,
+  transitionHide: props.transitionHide,
+  transitionShow: props.transitionShow,
+  transitionDuration: props.transitionDuration
+}))
+const contentClass = computed(() => [
+  `q-pa-${props.padding}`,
+  (props.dark ?? $q.dark.isActive) ? 'bg-grey-4 text-grey-9' : 'bg-grey-9 text-grey-4'
+])
 </script>
 <template>
-  <q-tooltip ref="tooltipRef" v-if="!$q.platform.is.mobile || behavior === 'desktop'" :target="target"
-    class="no-padding bg-transparent" :anchor="anchor" :self="self" :offset="offset" :transition-hide="transitionHide"
-    :transition-show="transitionShow" :transition-duration="transitionDuration" @show="show" @before-hide="beforeHide">
+  <q-tooltip v-if="desktop && !keep" v-bind="placement" class="no-padding bg-transparent">
     {{dark}}
-    <div :data-tooltip-id="id" class="relative-position"
-      :class="[`q-pa-${padding}`, ($q.dark.isActive && typeof (dark) === 'undefined') || !!dark ? 'bg-grey-4 text-grey-9' : 'bg-grey-9 text-grey-4', { keep }]">
-      <div v-show="keep" class="keep-absolute">
-        <div class="keep-fixed"></div>
-      </div>
-      <slot name="default">
-      </slot>
-      <div v-show="keep" class="keep-absolute right">
-        <div class="keep-fixed right"></div>
-      </div>
+    <div :class="contentClass">
+      <slot />
     </div>
   </q-tooltip>
-  <q-btn class="absolute fit" aria-label="Tradurs Tooltip Button" padding="0" flat v-else @click.stop>
-    <q-popup-proxy>
-      <div
-        :class="[`q-pa-${padding} rounded-borders`, ($q.dark.isActive && typeof (dark) === 'undefined') || !!dark ? 'bg-grey-4 text-grey-9' : 'bg-grey-9 text-grey-4']">
-        <slot name="default">
-        </slot>
+  <q-btn v-else :class="{ 'absolute fit': !$slots.trigger }" :aria-label="buttonLabel" padding="0" flat @click.stop>
+    <slot name="trigger" />
+    <component
+      :is="desktop ? QMenu : QPopupProxy"
+      v-bind="desktop ? { ...placement, hover: true, class: 'no-shadow bg-transparent' } : {}"
+    >
+      <div class="rounded-borders" :class="contentClass">
+        <slot />
       </div>
-    </q-popup-proxy>
+    </component>
   </q-btn>
 </template>
-<style scoped>
-.keep-absolute {
-  position: absolute;
-  left: 0;
-  top: 50%;
-}
-
-.keep-absolute.right {
-  left: inherit;
-  right: 0;
-}
-
-.keep-fixed {
-  position: fixed;
-  width: 30px;
-  height: 50px;
-  transform: translate(-100%, -50%);
-}
-
-.keep-fixed.right {
-  transform: translate(0, -50%);
-}
-
-.keep {
-  border-radius: 4px;
-}
-</style>

@@ -370,12 +370,6 @@ body.body--dark {
   max-width: inherit !important;
 }
 
-.keep-tooltip {
-  pointer-events: all !important;
-  cursor: default;
-  border-radius: 0;
-}
-
 .q-field--dark .q-field__control:before {
   border-color: rgba(255, 255, 255, 0.28);
 }

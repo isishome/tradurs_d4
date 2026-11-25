@@ -392,15 +392,15 @@ const goInfo = () => {
       >
         {{ data.battleTag === '' ? label : data.battleTag }}
       </div>
-      <q-icon
-        v-if="as.signed"
-        class="icon"
-        :name="
-          blocked ? 'img:/images/icons/block.svg' : 'img:/images/icons/info.svg'
-        "
-        size="19px"
-      >
-        <D4Tooltip keep>
+      <template v-if="as.signed">
+        <D4Tooltip keep :offset="[0, 0]" :button-label="t('user.temperature')">
+          <template #trigger>
+            <q-icon
+              class="icon"
+              :name="blocked ? 'img:/images/icons/block.svg' : 'img:/images/icons/info.svg'"
+              size="19px"
+            />
+          </template>
           <svg
             v-show="data.verified"
             class="battletag"
@@ -502,7 +502,7 @@ const goInfo = () => {
             </div>
           </template>
         </D4Tooltip>
-      </q-icon>
+      </template>
     </div>
   </div>
 </template>

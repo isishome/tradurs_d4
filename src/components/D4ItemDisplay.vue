@@ -802,11 +802,13 @@ const onCopy = () => {
   line-height: 24px;
   padding: 0;
   margin: 0 0 0 4px;
-  visibility: hidden;
 }
 
-.card-item:hover:deep(.more-action) {
-  visibility: visible;
+@media (min-width: 601px) and (hover: hover) {
+  /* Only fade the icon. The button anchors the menu outside the card. */
+  .card-item:not(:hover) .more-action button:not(:focus-within):not([aria-expanded='true']) .icon {
+    opacity: 0;
+  }
 }
 
 @media (max-width: 600px) {
@@ -814,9 +816,8 @@ const onCopy = () => {
     width: 48%;
   }
 
-  .card-item:deep(.more-action) {
+  .more-action {
     line-height: 18px;
-    visibility: visible !important;
   }
 }
 
