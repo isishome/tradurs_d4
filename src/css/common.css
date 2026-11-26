@@ -178,6 +178,14 @@
   padding: 8px;
 }
 
+.attribute-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+}
+
 .name {
   min-width: 0;
   max-width: 100%;

@@ -1,27 +1,24 @@
 <script setup lang="ts">
+import { computed } from 'vue'
+
 const legacyRuneImageKeys = new Set(['jah', 'ohm', 'thul', 'vex'])
 const runeImageSize = (imageKey?: string) =>
   imageKey && legacyRuneImageKeys.has(imageKey) ? 28 : 40
 
-defineProps({
+const props = defineProps({
   data: {
     type: Object,
     required: true
   }
 })
+const hasRuneImage = computed(() => !!(props.data.imageType && props.data.imageKey))
 </script>
 
 <template>
-  <div class="row no-wrap items-center q-gutter-x-xs attr-area">
-    <div
-      class="row items-center justify-center no-wrap"
-      :style="{
-        width: data.imageType && data.imageKey ? '28px' : '21px',
-        height: data.imageType && data.imageKey ? '28px' : '21px'
-      }"
-    >
+  <div class="row no-wrap q-gutter-x-xs attr-area" :class="hasRuneImage ? 'items-center' : 'items-baseline'">
+    <div class="attribute-icon" :class="{ 'rune-image': hasRuneImage }">
       <img
-        v-if="data.imageType && data.imageKey"
+        v-if="hasRuneImage"
         :src="`/images/items/rune/${data.imageType}/${data.imageKey}.webp`"
         :width="runeImageSize(data.imageKey)"
         :height="runeImageSize(data.imageKey)"
@@ -43,3 +40,10 @@ defineProps({
     </div>
   </div>
 </template>
+
+<style scoped>
+.rune-image {
+  width: 28px;
+  height: 28px;
+}
+</style>

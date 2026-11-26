@@ -311,6 +311,8 @@ export default {
     selectRuneType: 'Select Rune Type',
     aspect: 'Aspect',
     selectAspectCategory: 'Select Aspect Category',
+    characterClass: 'Class',
+    eligibleEquipment: 'Eligible Equipment',
     selectGem: 'Select Gem',
     selectElixir: 'Select Elixir',
     selectSummoning: 'Select Summoning material',

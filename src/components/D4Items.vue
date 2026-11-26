@@ -29,8 +29,6 @@ import { User } from 'src/types/user'
 import D4ItemDisplay from 'components/D4ItemDisplay.vue'
 const D4Item = defineAsyncComponent(() => import('components/D4Item.vue'))
 import D4Property from 'components/D4Property.vue'
-import D4Material from 'components/D4Material.vue'
-import D4Description from 'components/D4Description.vue'
 import D4Affix from 'components/D4Affix.vue'
 import D4Restriction from 'components/D4Restriction.vue'
 import D4Offer from 'components/D4Offer.vue'
@@ -71,18 +69,11 @@ const route = useRoute()
 
 // common variable
 const requestProperties = computed<number>(() => is.properties.request)
-const descriptions = computed(
-  () => (itemTypeValue2: string) => is.filterMaterials(itemTypeValue2)
-)
 const requestAffixes = computed<number>(() => is.affixes.request)
 const requestRestrictions = computed<number>(() => is.restrictions.request)
 const itemHeight = computed(
   () => parseInt(props.height.toString()) - ($q.screen.lt.sm ? 50 : 0)
 )
-const rune = computed(
-  () => (itemTypeValue2: string) => is.findRune(itemTypeValue2)
-)
-
 const affix = computed(() => (itemTypeValue2: string) => ({
   affixId: Number(itemTypeValue2),
   affixGreater: false,
@@ -1020,59 +1011,6 @@ defineExpose({ copyItem, create, hideEditable, openOffers, hideOffers })
               :data="property"
             />
           </template>
-          <template v-if="rewardItem.itemType === 'rune'" #description>
-            <template v-if="rewardItem.itemTypeValue1 === 'ritual'">
-              <D4Description
-                :item="t('rune.gain')"
-                :desc="rune(rewardItem.itemTypeValue2)?.gain"
-              />
-              <D4Description
-                v-for="(e, idx) in (
-                  rune(rewardItem.itemTypeValue2)?.effect ?? ''
-                ).split('|')"
-                :key="idx"
-                :class="
-                  is.findRuneType(rune(rewardItem.itemTypeValue2)?.type)?.color
-                "
-                :desc="e"
-              />
-            </template>
-            <template v-else>
-              <D4Description
-                :item="t('rune.requires')"
-                :desc="rune(rewardItem.itemTypeValue2)?.requires"
-              />
-              <D4Description
-                :item="t('rune.cooldown')"
-                :desc="`${rune(rewardItem.itemTypeValue2)?.cooldown}${t(
-                  'rune.second'
-                )}`"
-              />
-              <D4Description
-                v-for="(e, idx) in (
-                  rune(rewardItem.itemTypeValue2)?.effect ?? ''
-                ).split('|')"
-                :key="idx"
-                :class="
-                  is.findRuneType(rune(rewardItem.itemTypeValue2)?.type)?.color
-                "
-                :desc="e"
-              />
-            </template>
-          </template>
-          <template
-            v-if="
-              rewardItem.itemTypeValue1 === 'summoning' &&
-              descriptions(rewardItem.itemTypeValue2).length > 0
-            "
-            #description
-          >
-            <D4Material
-              v-for="material in descriptions(rewardItem.itemTypeValue2)"
-              :key="material.value"
-              :data="material"
-            />
-          </template>
           <template v-if="requestAffixes > 0" #affixes>
             <D4Affix
               v-for="affix in rewardItem.affixes"
@@ -1175,55 +1113,6 @@ defineExpose({ copyItem, create, hideEditable, openOffers, hideOffers })
               v-for="property in item.properties"
               :key="property.valueId"
               :data="property"
-            />
-          </template>
-          <template v-if="item.itemType === 'rune'" #description>
-            <template v-if="item.itemTypeValue1 === 'ritual'">
-              <D4Description
-                :item="t('rune.gain')"
-                :desc="rune(item.itemTypeValue2)?.gain"
-              />
-              <D4Description
-                v-for="(e, idx) in (
-                  rune(item.itemTypeValue2)?.effect ?? ''
-                ).split('|')"
-                :key="idx"
-                :class="is.findRuneType(rune(item.itemTypeValue2)?.type)?.color"
-                :desc="e"
-              />
-            </template>
-            <template v-else>
-              <D4Description
-                :item="t('rune.requires')"
-                :desc="rune(item.itemTypeValue2)?.requires"
-              />
-              <D4Description
-                :item="t('rune.cooldown')"
-                :desc="`${rune(item.itemTypeValue2)?.cooldown}${t(
-                  'rune.second'
-                )}`"
-              />
-              <D4Description
-                v-for="(e, idx) in (
-                  rune(item.itemTypeValue2)?.effect ?? ''
-                ).split('|')"
-                :key="idx"
-                :class="is.findRuneType(rune(item.itemTypeValue2)?.type)?.color"
-                :desc="e"
-              />
-            </template>
-          </template>
-          <template
-            v-else-if="
-              item.itemTypeValue1 === 'summoning' &&
-              descriptions(item.itemTypeValue2).length > 0
-            "
-            #description
-          >
-            <D4Material
-              v-for="material in descriptions(item.itemTypeValue2)"
-              :key="material.value"
-              :data="material"
             />
           </template>
           <template v-if="requestAffixes > 0" #affixes>

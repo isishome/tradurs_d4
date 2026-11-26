@@ -45,10 +45,14 @@ test('home static imports exclude the editor, analysis, filter and OCR engine ch
   const entry = readdirSync(dir).find(name => /^IndexPage\..*\.js$/.test(name))
   assert.ok(entry, 'build SSR before running performance tests')
   const visited = new Set()
+  const components = new Set()
   function visit(name) {
     if (visited.has(name)) return
     visited.add(name)
-    const nodes = parse(readFileSync(path.join(dir, name), 'utf8'), { sourceType: 'module' }).program.body
+    const sourceText = readFileSync(path.join(dir, name), 'utf8')
+    // Shared chunks can be named after any of their Vue components.
+    for (const match of sourceText.matchAll(/\b__name\s*:\s*['"`](\w+)['"`]/g)) components.add(match[1])
+    const nodes = parse(sourceText, { sourceType: 'module' }).program.body
     for (const node of nodes) {
       const source = node.source?.value
       if (['ImportDeclaration', 'ExportNamedDeclaration', 'ExportAllDeclaration'].includes(node.type) &&
@@ -57,7 +61,8 @@ test('home static imports exclude the editor, analysis, filter and OCR engine ch
   }
   visit(entry)
   assert.deepEqual([...visited].filter(name => /^(D4Item\.|D4Analysis\.|D4Filter\.|paddle\.|cropper\.)/.test(name)), [])
-  assert.ok([...visited].some(name => /^D4ItemDisplay\./.test(name)))
+  assert.ok(components.has('D4ItemDisplay'))
+  for (const name of ['D4Item', 'D4Analysis', 'D4Filter']) assert.ok(!components.has(name), name)
 })
 
 test('deployable output includes the viewport, public guide and missing-manifest handler', () => {

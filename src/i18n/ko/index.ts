@@ -305,6 +305,8 @@ export default {
     selectRuneType: '룬 유형 선택',
     aspect: '위상',
     selectAspectCategory: '위상 범주',
+    characterClass: '직업',
+    eligibleEquipment: '적용 장비',
     selectGem: '보석 선택',
     selectElixir: '비약 선택',
     selectSummoning: '소환 재료 선택',

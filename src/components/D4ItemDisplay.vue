@@ -5,13 +5,13 @@ export default {
 </script>
 
 <script setup lang="ts">
-import { computed, ref, useSlots } from 'vue'
+import { computed, useSlots } from 'vue'
 import { date } from 'quasar'
 
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { useAccountStore } from 'src/stores/account-store'
-import { FixedItem, useItemStore } from 'src/stores/item-store'
+import { useItemStore } from 'src/stores/item-store'
 
 import { Item } from 'src/types/item'
 import { clipboard } from 'src/common'
@@ -22,7 +22,8 @@ import D4RunewordMaterialStack from './D4RunewordMaterialStack.vue'
 import D4Separator from './D4Separator.vue'
 import D4User from './D4User.vue'
 import D4Material from './D4Material.vue'
-import { setgroups } from 'process'
+import D4ItemCatalogDetails from './item/D4ItemCatalogDetails.vue'
+import D4ItemSetDetails from './item/D4ItemSetDetails.vue'
 import { findLegacyRuneword } from 'src/data/legacy-runewords'
 import { useSharedClock } from 'src/composables/shared-clock'
 
@@ -48,6 +49,7 @@ const { t } = useI18n({ useScope: 'global' })
 const route = useRoute()
 const router = useRouter()
 const as = useAccountStore()
+const itemStore = useItemStore()
 const {
   findRuneType,
   findTier,
@@ -63,15 +65,10 @@ const {
   findAspect,
   filterFixedItems,
   findSetGroup,
-  findAffix,
-  gems,
-  elixirs,
-  summonings,
   filter
-} = useItemStore()
+} = itemStore
 
 const slots = useSlots()
-const showSetDetails = ref(false)
 
 const hour = 60 * 60
 const minute = 60
@@ -120,21 +117,7 @@ const runewordSetRunes = computed(() =>
     ? filterRunewordSetRunes(props.data.itemTypeValue2)
     : []
 )
-const setGroup = computed(() => {
-  const findSet = findSetGroup(fixedItem.value?.setGroups?.[0] ?? 0)
-
-  if (findSet) {
-    return {
-      ...findSet,
-      fixedItems: filterFixedItems(
-        props.data.quality,
-        props.data.itemTypeValue1
-      ).filter((fi) => findSet.fixedItemIds?.includes(fi.value as number))
-    }
-  }
-
-  return findSet
-})
+const setGroup = computed(() => findSetGroup(fixedItem.value?.setGroups?.[0] ?? 0))
 const imgSrc = computed(() =>
   props.data.itemTypeValue1 === 'runewordset' && runewordSetRunes.value[0]
     ? `/images/items/rune/${runewordSetRunes.value[0].imageType}/${runewordSetRunes.value[0].imageKey}.webp`
@@ -166,15 +149,27 @@ const qualifiable = computed(
       ['gem'].includes(props.data.itemTypeValue1)
     ) && !['rune', 'aspect', 'consumables'].includes(itemType.value)
 )
+const catalogTooltip = computed(() => {
+  const { itemType, itemTypeValue1, itemTypeValue2, ladder } = props.data
+  return props.history ? undefined : itemStore.findCatalogTooltip(itemType, itemTypeValue1, itemTypeValue2, ladder)
+})
+const showCatalogDetails = computed(() => !props.history && (
+  !!catalogTooltip.value || itemType.value === 'rune' ||
+  (props.data.itemTypeValue1 === 'summoning' && filterMaterials(props.data.itemTypeValue2).length > 0)
+))
 const descriptable = computed(
   () =>
-    filterMaterials(props.data.itemTypeValue2).length > 0 ||
+    showCatalogDetails.value ||
     runewordSetRunes.value.length > 0 ||
     ['rune', 'aspect'].includes(itemType.value)
 )
-const noLevel = computed(() =>
-  ['summoning', 'runewordset'].includes(props.data.itemTypeValue1)
-)
+const requiredLevel = computed(() => catalogTooltip.value?.tooltipLevel ?? props.data.level)
+const showLevel = computed(() => {
+  if (props.data.itemTypeValue1 === 'summoning') {
+    return props.history ? props.data.level > 0 : catalogTooltip.value?.tooltipLevel != null
+  }
+  return props.data.itemTypeValue1 !== 'runewordset'
+})
 const itemName = computed(
   () =>
     ((props.data.itemType === 'rune'
@@ -188,12 +183,12 @@ const itemName = computed(
           : qualifiable.value
             ? props.data.name
             : props.data.itemTypeValue1 === 'gem'
-              ? gems.find((g) => g.value === props.data.itemTypeValue2)?.label
+              ? itemStore.gems.find((g) => g.value === props.data.itemTypeValue2)?.label
               : props.data.itemTypeValue1 === 'elixir'
-                ? elixirs.find((e) => e.value === props.data.itemTypeValue2)
+                ? itemStore.elixirs.find((e) => e.value === props.data.itemTypeValue2)
                     ?.label
                 : props.data.itemTypeValue1 === 'summoning'
-                  ? summonings.find(
+                  ? itemStore.summonings.find(
                       (s) => s.value === props.data.itemTypeValue2
                     )?.label
                   : props.data.itemTypeValue1 === 'runewordset'
@@ -202,19 +197,6 @@ const itemName = computed(
 )
 const isList = computed(() => route.name === 'tradeList')
 const canNavigate = computed(() => props.navigable || isList.value)
-const setBonusAffixLabel = computed(
-  () => (label?: string) =>
-    (label ?? '')
-      .replace(
-        /(\{x\}%?|\[\+\]|\d+%?)/g,
-        '<span class="text-weight-bold" style="color: var(--q-unique)">$1</span>'
-      )
-      .replace(
-        /(\[x\]|\[\+\])/g,
-        '<span class="text-weight-bold text-grey-6">$1</span>'
-      )
-)
-
 const goItemDetail = () => {
   if (canNavigate.value)
     router.push({
@@ -544,7 +526,7 @@ const onCopy = () => {
         v-show="
           loading ||
           (!loading &&
-            (['rune', 'aspect'].includes(data.itemType) ||
+            (showCatalogDetails || ['rune', 'aspect'].includes(data.itemType) ||
               data.properties?.length > 0 ||
               ['summoning', 'runewordset'].includes(data.itemTypeValue1)))
         "
@@ -570,13 +552,21 @@ const onCopy = () => {
             </q-item-section>
           </q-item>
           <div
-            v-if="(slots.properties || slots.description) && !loading"
+            v-if="(slots.properties || slots.description || showCatalogDetails) && !loading"
             class="column"
             :class="{ 'q-gutter-y-xs': !$q.screen.lt.sm }"
             style="min-height: 25px"
           >
             <slot name="properties"> </slot>
-            <slot name="description"> </slot>
+            <slot name="description">
+              <D4ItemCatalogDetails
+                v-if="showCatalogDetails"
+                :item-type="data.itemType"
+                :item-type-value1="data.itemTypeValue1"
+                :item-type-value2="data.itemTypeValue2"
+                :tooltip="catalogTooltip"
+              />
+            </slot>
           </div>
           <div
             v-if="runewordSetRunes.length > 0 && !loading"
@@ -594,7 +584,7 @@ const onCopy = () => {
         v-show="
           loading ||
           (!loading &&
-            (data.properties?.length > 0 || !!slots.description) &&
+            (data.properties?.length > 0 || !!slots.description || showCatalogDetails) &&
             data.affixes?.length > 0)
         "
       />
@@ -631,77 +621,17 @@ const onCopy = () => {
           </div>
         </div>
       </q-card-section>
-      <template v-if="setGroup && !loading">
-        <q-card-section class="set-details-toggle">
-          <q-btn
-            flat
-            dense
-            no-caps
-            class="full-width no-hover set-details-toggle__button"
-            :label="
-              showSetDetails ? t('btn.hideItemInfo') : t('btn.showItemInfo')
-            "
-            :aria-expanded="showSetDetails"
-            @click="showSetDetails = !showSetDetails"
-          >
-            <img
-              src="/images/icons/dropdown.svg"
-              width="14"
-              height="14"
-              class="icon q-ml-xs set-details-toggle__icon"
-              :class="{ 'set-details-toggle__icon--open': showSetDetails }"
-              alt="Tradurs Expand Icon"
-            />
-          </q-btn>
-        </q-card-section>
-        <q-slide-transition>
-          <q-card-section v-show="showSetDetails" class="set-description">
-            <div>{{ setGroup.label }}</div>
-            <ul class="group-list">
-              <li
-                v-for="fi in setGroup.fixedItems"
-                :key="fi.value"
-                :class="[fixedItem?.value === fi.value ? 'stress' : 'text-grey']"
-              >
-                {{ fi.label }}
-              </li>
-            </ul>
-            <div class="stress">
-              {{ setGroup.label }} {{ `(1/${setGroup.fixedItemIds?.length})` }}
-            </div>
-            <div
-              v-show="setGroup.bonusAffixes && setGroup.bonusAffixes.length > 0"
-              class="stress q-mt-xs q-px-sm"
-            >
-              <div class="column no-wrap q-gutter-sm">
-                <div v-for="bonus in setGroup.bonusAffixes" :key="bonus.affix">
-                  <div>
-                    {{
-                      `(${bonus.setCount}) ${findQuality(data.quality)?.label}`
-                    }}
-                  </div>
-                  <ul class="bonus-list">
-                    <li
-                      v-for="(ba, idx) in (
-                        findAffix(bonus.affix)?.label ?? ''
-                      ).split(/\n/)"
-                      :key="idx"
-                      class="q-px-sm"
-                      v-html="setBonusAffixLabel(ba)"
-                    ></li>
-                  </ul>
-                </div>
-              </div>
-            </div>
-          </q-card-section>
-        </q-slide-transition>
-      </template>
+      <D4ItemSetDetails
+        v-if="!loading && fixedItem && setGroup"
+        :fixed-item="fixedItem"
+        :set-group="setGroup"
+      />
       <q-card-section
         v-show="
           !loading &&
           data.properties?.length === 0 &&
           data.affixes?.length === 0 &&
-          !!!slots.description &&
+          !slots.description && !showCatalogDetails &&
           !!!setGroup
         "
         :class="$q.screen.lt.sm ? '' : $q.screen.lt.md ? 'q-my-md' : 'q-my-lg'"
@@ -725,13 +655,13 @@ const onCopy = () => {
             </q-item-section>
           </q-item>
           <div
-            v-show="!['summoning', 'runewordset'].includes(data.itemTypeValue1)"
+            v-show="showLevel"
             class="column"
             :class="{ 'q-gutter-y-xs': !$q.screen.lt.sm }"
           >
             <div class="text-right q-pt-sm">
               <template v-if="!loading">
-                {{ t('item.level') }}: {{ data.level }}
+                {{ t('item.level') }}: {{ requiredLevel }}
               </template>
               <q-skeleton
                 v-else
@@ -755,9 +685,9 @@ const onCopy = () => {
       </q-card-section>
       <q-card-section
         v-if="history"
-        :class="{ 'q-my-md': $q.screen.gt.sm && noLevel }"
+        :class="{ 'q-my-md': $q.screen.gt.sm && !showLevel }"
       >
-        <div :class="{ 'q-py-md': $q.screen.gt.sm && noLevel }"></div>
+        <div :class="{ 'q-py-md': $q.screen.gt.sm && !showLevel }"></div>
       </q-card-section>
       <D4Separator v-show="slots.actions" />
       <q-card-section v-if="slots.actions">
@@ -855,55 +785,6 @@ const onCopy = () => {
 .item-image:deep(.q-img__image) {
   object-fit: contain !important;
   object-position: center center !important;
-}
-
-.set-description {
-  & .group-list {
-    margin-top: 0.5em;
-    padding-left: 20px;
-
-    & li {
-      position: relative;
-      list-style: none;
-      padding-left: 20px;
-
-      &::before {
-        content: '→';
-        position: absolute;
-        left: 0;
-      }
-    }
-  }
-
-  & .bonus-list {
-    margin-top: 0.5em;
-    padding-left: 10px;
-
-    & li {
-      padding-left: 0;
-    }
-  }
-}
-
-.set-details-toggle {
-  padding: 6px 16px;
-}
-
-.set-details-toggle__button {
-  min-height: 28px;
-  border: 1px solid rgba(128, 128, 128, 0.3);
-  border-radius: 4px;
-  background-color: rgba(128, 128, 128, 0.1);
-  font-size: 11px;
-  line-height: 1.2;
-}
-
-.set-details-toggle__icon {
-  transition: transform 0.2s ease;
-}
-
-.set-details-toggle__icon--open {
-  transform: rotate(180deg);
 }
 
 @media (max-width: 724px) {

@@ -19,8 +19,6 @@ import { useI18n } from 'vue-i18n'
 import { useItemStore } from 'stores/item-store'
 
 import type {
-  Gem,
-  Elixir,
   Affix,
   Summoning,
   RunewordSet,
@@ -36,6 +34,8 @@ import D4RunewordSequence from 'components/D4RunewordSequence.vue'
 import D4RunewordMaterialStack from 'components/D4RunewordMaterialStack.vue'
 import D4Separator from 'components/D4Separator.vue'
 import D4ItemDisplay from './D4ItemDisplay.vue'
+import D4ItemCatalogDetails from './item/D4ItemCatalogDetails.vue'
+import D4ItemSetDetails from './item/D4ItemSetDetails.vue'
 import { findLegacyRuneword } from 'src/data/legacy-runewords'
 import { filterFixedItemsByNeedle } from 'src/common/fixed-item-search'
 
@@ -92,9 +92,6 @@ const {
   findGem,
   runeTypes,
   aspectCategories,
-  gems,
-  elixirs,
-  summonings,
   filterRunewordSetRunes,
   tiers,
   storage
@@ -108,7 +105,7 @@ const isSelectableSummoning = (summoning: Summoning) =>
   summoning.visible !== 0 &&
   summoning.deprecated !== true &&
   summoning.deprecated !== 1
-const summoningOptions = computed(() => summonings.filter(isSelectableSummoning))
+const summoningOptions = computed(() => itemStore.summonings.filter(isSelectableSummoning))
 const isSelectableRunewordSet = (set: RunewordSet) =>
   (set.tradeable === true || set.tradeable === 1) &&
   set.visible !== false &&
@@ -171,14 +168,24 @@ const _typeValue1 = ref<string>(
 const _typeValue2 = ref<string>(
   props.data.itemTypeValue2 ||
     (_typeValue1.value === 'gem'
-      ? (gems[0].value as string)
+      ? (itemStore.gems[0].value as string)
       : _typeValue1.value === 'elixir'
-        ? (elixirs[0].value as string)
+        ? (itemStore.elixirs[0].value as string)
         : _typeValue1.value === 'summoning'
           ? (summoningOptions.value[0]?.value as string)
           : _typeValue1.value === 'runewordset'
             ? (runewordSetOptions.value[0]?.value as string)
           : '')
+)
+const catalogTooltip = computed(() =>
+  itemStore.findCatalogTooltip(
+    _type.value, _typeValue1.value, _typeValue2.value, listingLadder.value
+  )
+)
+const selectedElixirLevel = computed(() =>
+  catalogTooltip.value?.tooltipLevel ??
+  itemStore.elixirs.find(elixir => elixir.value === _typeValue2.value)?.level ??
+  null
 )
 const runewordSetSelectedLabel = computed(
   () => itemStore.runewordSets.find((set) => set.value === _typeValue2.value)?.label
@@ -188,6 +195,10 @@ const _upgrade = ref<number>(props.data.upgrade)
 const _level = ref<number | null>(
   props.data.level === 0 ? null : props.data.level
 )
+const requiredLevel = computed({
+  get: () => catalogTooltip.value?.tooltipLevel ?? _level.value,
+  set: (value: number | null) => { _level.value = value }
+})
 const _favorite = ref<boolean>(props.data.favorite)
 const typeValue2Ref = ref<QSelect | null>(null)
 const fixedItemRef = ref<QSelect | null>(null)
@@ -241,8 +252,9 @@ const qualifiable = computed(
       ['inventory'].includes(_type.value) && ['gem'].includes(_typeValue1.value)
     ) && !['rune', 'aspect', 'consumables'].includes(_type.value)
 )
-const noLevel = computed(() =>
-  ['summoning', 'runewordset'].includes(_typeValue1.value)
+const showLevel = computed(() =>
+  catalogTooltip.value?.tooltipLevel != null ||
+  !['summoning', 'runewordset'].includes(_typeValue1.value)
 )
 const powerful = computed(
   () => !['rune', 'inventory', 'consumables'].includes(_type.value)
@@ -267,6 +279,12 @@ const fixedItems = computed<FixedItem[]>(() => [
   { value: 0, label: t('item.manualInput') },
   ...filterFixedItems(_quality.value, _typeValue1.value)
 ])
+const selectedFixedItem = computed(() =>
+  fixedItems.value.find(item => item.value === _fixedItemId.value)
+)
+const setGroup = computed(() =>
+  itemStore.findSetGroup(selectedFixedItem.value?.setGroups?.[0] ?? 0)
+)
 const fixedItemOptions = computed<FixedItemSelectOption[]>(() => {
   const [manualInput, ...items] = fixedItems.value
   const searchedItems = filterFixedItemsByNeedle(items, fixedItemNeedle.value)
@@ -352,9 +370,9 @@ const updateTypeValue1 = (val: string) => {
       : _type.value === 'aspect'
         ? `${filterAspectByCategory(val)?.[0]?.value}`
         : val === 'gem'
-          ? (gems[0].value as string)
+          ? (itemStore.gems[0].value as string)
           : val === 'elixir'
-            ? (elixirs[0].value as string)
+            ? (itemStore.elixirs[0].value as string)
             : val === 'summoning'
               ? (summoningOptions.value[0]?.value as string)
               : val === 'runewordset'
@@ -395,9 +413,9 @@ const updateTypeValue2 = (val: string | null) => {
 
   _level.value =
     _typeValue1.value === 'gem'
-      ? gems.find((g: Gem) => g.value === value)?.level || null
+      ? selectedGem?.level ?? null
       : _typeValue1.value === 'elixir'
-        ? elixirs.find((e: Elixir) => e.value === value)?.level || null
+        ? selectedElixirLevel.value
         : (selectedRune?.level ?? null)
 
   update()
@@ -406,6 +424,10 @@ const updateTypeValue2 = (val: string | null) => {
 watch(
   listingLadder,
   (ladder) => {
+    if (props.editable && !props.data.itemId && _typeValue1.value === 'elixir') {
+      _level.value = selectedElixirLevel.value
+      update()
+    }
     if (ladder || _typeValue1.value !== 'runewordset') return
 
     const fallback = typeValue1Options.value[0]
@@ -424,9 +446,7 @@ const updateFixedItem = () => {
 
   update()
 
-  const findFixedItem = fixedItems.value.find(
-    (fi) => fi.value === _fixedItemId.value
-  )
+  const findFixedItem = selectedFixedItem.value
 
   if (findFixedItem) {
     if (runeword.value) attribute.value = 'affixes'
@@ -485,7 +505,7 @@ const update = () => {
     imageId: _image,
     power: _power.value,
     upgrade: _upgrade.value,
-    level: _level.value,
+    level: requiredLevel.value,
     price: _price,
     favorite: _favorite
   })
@@ -534,6 +554,9 @@ const scrollEnd = (pType: string, valueId: string) => {
 }
 
 const apply = () => {
+  if (catalogTooltip.value?.tooltipLevel != null && props.data.level !== requiredLevel.value) {
+    update()
+  }
   emit('apply')
 }
 
@@ -549,7 +572,7 @@ defineExpose({ scrollEnd })
   >
     <q-form
       class="inner"
-      :class="$q.screen.lt.sm ? 'column full-height' : 'justify-between'"
+      :class="$q.screen.lt.sm ? 'column no-wrap mobile-form' : 'justify-between'"
       @submit="apply"
     >
       <q-card-section>
@@ -852,7 +875,7 @@ defineExpose({ scrollEnd })
                 :transition-duration="0"
                 :label="t('item.selectGem')"
                 dropdown-icon="img:/images/icons/dropdown.svg"
-                :options="gems"
+                :options="itemStore.gems"
                 popup-content-class="scroll bordered limit-select"
                 options-dense
                 @update:model-value="updateTypeValue2"
@@ -896,7 +919,7 @@ defineExpose({ scrollEnd })
                 :transition-duration="0"
                 :label="t('item.selectElixir')"
                 dropdown-icon="img:/images/icons/dropdown.svg"
-                :options="elixirs"
+                :options="itemStore.elixirs"
                 popup-content-class="scroll bordered limit-select"
                 options-dense
                 @update:model-value="updateTypeValue2"
@@ -1190,6 +1213,14 @@ defineExpose({ scrollEnd })
                   </D4Dialog>
                 </q-btn>
               </div>
+              <img
+                v-if="selectedFixedItem?.sort && selectedFixedItem.quality"
+                class="fixed-item-preview"
+                :src="`/images/items/fixed/${selectedFixedItem.quality}-${selectedFixedItem.sort}.webp`"
+                width="36"
+                height="36"
+                :alt="selectedFixedItem.label"
+              />
             </template>
           </template>
           <!-- Item Type Value Place ----------------------------------------------------------------------------------->
@@ -1200,7 +1231,19 @@ defineExpose({ scrollEnd })
             :no-button="$q.screen.lt.sm"
           />
         </div>
+        <D4ItemCatalogDetails
+          class="q-mt-sm"
+          :item-type="_type"
+          :item-type-value1="_typeValue1"
+          :item-type-value2="_typeValue2"
+          :tooltip="catalogTooltip"
+        />
       </q-card-section>
+      <D4ItemSetDetails
+        v-if="selectedFixedItem && setGroup"
+        :fixed-item="selectedFixedItem"
+        :set-group="setGroup"
+      />
       <q-card-section v-if="qualifiable && _fixedItemId === 0">
         <q-input
           :disable="disable"
@@ -1243,16 +1286,14 @@ defineExpose({ scrollEnd })
         </div>
         <D4Counter
           data-cy="item-level-input"
-          v-show="!noLevel"
-          v-model="_level"
+          v-if="showLevel"
+          v-model="requiredLevel"
           class="col row justify-end"
           :label="t('item.level')"
           max-width="110px"
           :max="999"
           no-button
-          :disable="
-            disable || !(qualifiable || data.itemType === 'aspect') || noLevel
-          "
+          :disable="disable || !(qualifiable || _type === 'aspect')"
           @update:model-value="update"
         />
       </q-card-section>
@@ -1607,6 +1648,14 @@ defineExpose({ scrollEnd })
 </template>
 <style lang="scss" scoped>
 @use '/src/css/card-item' as *;
+
+.mobile-form {
+  min-height: 100%;
+}
+
+.fixed-item-preview {
+  object-fit: contain;
+}
 
 .quality:deep(.q-btn) {
   font-size: inherit;

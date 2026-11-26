@@ -136,7 +136,7 @@ const remove = (): void => {
   >
     <div
       data-cy="affix-greater-toggle"
-      class="list row items-center justify-center"
+      class="list attribute-icon"
       :class="[{ 'cursor-pointer outline': isToggle }, { rune: isRune }]"
       @click="toggleGreater"
     >
@@ -351,11 +351,6 @@ const remove = (): void => {
   right: 0;
   cursor: not-allowed;
   pointer-events: fill;
-}
-
-.list {
-  width: 22px;
-  height: 22px;
 }
 
 .list:deep(.q-avatar img) {

@@ -1,19 +1,12 @@
 <script setup lang="ts">
-import { useI18n } from 'vue-i18n'
-import { useItemStore } from 'stores/item-store'
 import type { Item } from 'src/types/item'
 
 import D4Affix from 'components/D4Affix.vue'
-import D4Description from 'components/D4Description.vue'
 import D4Item from 'components/D4Item.vue'
-import D4Material from 'components/D4Material.vue'
 import D4Property from 'components/D4Property.vue'
 import D4Restriction from 'components/D4Restriction.vue'
 
 defineProps<{ item: Item }>()
-
-const { t } = useI18n({ useScope: 'global' })
-const is = useItemStore()
 </script>
 
 <template>
@@ -29,49 +22,6 @@ const is = useItemStore()
         v-for="property in item.properties"
         :key="property.valueId"
         :data="property"
-      />
-    </template>
-    <template v-if="item.itemType === 'rune'" #description>
-      <template v-if="item.itemTypeValue1 === 'ritual'">
-        <D4Description
-          :item="t('rune.gain')"
-          :desc="is.findRune(item.itemTypeValue2)?.gain"
-        />
-      </template>
-      <template v-else>
-        <D4Description
-          :item="t('rune.requires')"
-          :desc="is.findRune(item.itemTypeValue2)?.requires"
-        />
-        <D4Description
-          :item="t('rune.cooldown')"
-          :desc="`${is.findRune(item.itemTypeValue2)?.cooldown}${t(
-            'rune.second'
-          )}`"
-        />
-      </template>
-      <D4Description
-        v-for="(effect, index) in (
-          is.findRune(item.itemTypeValue2)?.effect ?? ''
-        ).split('|')"
-        :key="index"
-        :class="
-          is.findRuneType(is.findRune(item.itemTypeValue2)?.type)?.color
-        "
-        :desc="effect"
-      />
-    </template>
-    <template
-      v-else-if="
-        item.itemTypeValue1 === 'summoning' &&
-        is.filterMaterials(item.itemTypeValue2).length > 0
-      "
-      #description
-    >
-      <D4Material
-        v-for="material in is.filterMaterials(item.itemTypeValue2)"
-        :key="material.value"
-        :data="material"
       />
     </template>
     <template #affixes>

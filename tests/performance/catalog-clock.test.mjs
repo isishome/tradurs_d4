@@ -71,6 +71,26 @@ test('other catalog lookups see replacement and remain isolated between stores',
   assert.equal(findRune('sol'), undefined)
 })
 
+test('tooltips follow the selected catalog, elixir grade and listing realm', () => {
+  const items = store()
+  const find = items.findCatalogTooltip
+  items.gems = [{ value: 'grand_topaz', tooltip: '무기', tooltipLevel: 30 }]
+  const gem = computed(() => find('inventory', 'gem', 'grand_topaz', true))
+  assert.equal(gem.value.tooltip, '무기')
+  items.gems = [{ value: 'grand_topaz', tooltip: 'Weapon', tooltipLevel: 30 }]
+  assert.equal(gem.value.tooltip, 'Weapon')
+  assert.equal(find('consumables', 'gem', 'grand_topaz', true), undefined)
+
+  items.elixirs = [{ value: 'normal_ironbarb', tooltip: '30 minutes', tooltipLevel: 20 }]
+  assert.equal(find('consumables', 'elixir', 'normal_ironbarb', false).tooltipLevel, 20)
+  assert.equal(find('consumables', 'elixir', 'normal_ironbarb', true), undefined)
+  assert.equal(find('consumables', 'elixir', 'strong_ironbarb', false), undefined)
+
+  items.summonings = [{ value: 'superiorlairkey', tooltip: 'Belial', tooltipLevel: null }]
+  assert.equal(find('consumables', 'summoning', 'superiorlairkey', true).tooltip, 'Belial')
+  assert.equal(find('consumables', 'summoning', 'lairkey_set', true), undefined)
+})
+
 test('many cards share one timer, correct wall-clock jumps and release it exactly once', () => {
   let time = 1000, starts = 0, stops = 0, tick
   const clock = createSharedClock({

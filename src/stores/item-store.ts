@@ -39,14 +39,19 @@ export interface Rune extends ILabel {
 
 export interface AspectCategory extends ILabel {}
 
-export interface Gem extends ILabel {
+export interface CatalogTooltip {
+  tooltip?: string | null
+  tooltipLevel?: number | null
+}
+
+export interface Gem extends ILabel, CatalogTooltip {
   quality: string
   qualityName: string
   level: number | null
   itemQuality: string
 }
 
-export interface Elixir extends ILabel {
+export interface Elixir extends ILabel, CatalogTooltip {
   elixir: string
   gradable: boolean
   craftable: boolean
@@ -56,7 +61,7 @@ export interface Elixir extends ILabel {
   level: number | null
 }
 
-export interface Summoning extends ILabel {
+export interface Summoning extends ILabel, CatalogTooltip {
   summoningGroup?: string
   quantity?: number
   quality?: string
@@ -588,6 +593,19 @@ export const useItemStore = defineStore('item', {
         state.runewordSetRunes
           .filter((rune) => rune.runewordSet === runewordSet)
           .sort((a, b) => a.position - b.position)
+    },
+    findCatalogTooltip: (state) => {
+      return (type: string, subtype: string, id: string, ladder: boolean): CatalogTooltip | undefined => {
+        let entry: CatalogTooltip | undefined
+        if (type === 'inventory' && subtype === 'gem') {
+          entry = state.gems.find(gem => gem.value === id)
+        } else if (type === 'consumables' && subtype === 'elixir' && ladder === false) {
+          entry = state.elixirs.find(elixir => elixir.value === id)
+        } else if (type === 'consumables' && subtype === 'summoning') {
+          entry = state.summonings.find(material => material.value === id)
+        }
+        return entry?.tooltip ? entry : undefined
+      }
     },
     findGem: (state) => {
       return (gemTypeValue2: string): Gem | undefined =>
