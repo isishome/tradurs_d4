@@ -95,7 +95,7 @@ test('production SSR outputs the localized trade shell without catalog requests'
       assert.doesNotMatch(body, /q-spinner/)
     }
     for (const [index, locale] of ['ko', 'en'].entries()) {
-      const image = `/images/season/016/season_emblem_${locale}.webp`
+      const image = `/images/season/016/season_emblem_${locale}.webp?v=2`
       assert.ok(html[index].includes(image))
       assert.ok(contexts[index]._meta.headTags.includes(`href="${image}"`))
       assert.match(contexts[index]._meta.headTags, /rel="preload"[^>]*fetchpriority="high"/)
