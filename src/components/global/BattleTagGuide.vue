@@ -5,6 +5,7 @@ import { useAccountStore } from 'stores/account-store'
 
 const { t, locale } = useI18n({ useScope: 'global' })
 const as = useAccountStore()
+const emit = defineEmits<{ showing: []; hidden: [] }>()
 
 // 배틀태그 등록·Battle.net 인증은 Account 사이트 내 정보의 배틀태그 구역에서 한다(front_v2 ROUTE-03).
 const infoUrl = computed(
@@ -23,10 +24,11 @@ const move = () => {
 </script>
 
 <template>
-  <D4Dialog v-model="as.battleTagGuide" max-width="480px">
-    <template #top>
+  <D4Dialog v-model="as.battleTagGuide" max-width="480px" @before-show="emit('showing')" @hide="emit('hidden')">
+    <template #top="{ titleId }">
       <q-card-section>
         <div
+          :id="titleId"
           class="text-weight-bold"
           :class="$q.screen.gt.sm ? 'q-pa-md text-h6' : 'q-pa-sm text-body2'"
         >
@@ -49,11 +51,12 @@ const move = () => {
         <div class="row justify-end items-center q-gutter-sm q-px-md">
           <D4Btn
             :label="t('btn.cancel')"
-            color="rgb(150,150,150)"
+            dialog-action="secondary"
             @click="close"
           />
           <D4Btn
             data-cy="battletag-guide-move-button"
+            dialog-action="primary"
             :label="t('battleTagGuide.move')"
             @click="move"
           />

@@ -1143,11 +1143,11 @@ defineExpose({ scrollEnd })
                     alt="Tradurs Item Thumbnail Image"
                   />
                   <D4Dialog v-model="showItemImages" :no-route-dismiss="false">
-                    <template #top>
+                    <template #top="{ titleId }">
                       <q-card-section
                         class="row justify-between items-center q-ml-md"
                       >
-                        <div class="name">
+                        <div :id="titleId" class="name">
                           {{
                             t('item.selectImage', {
                               tv:

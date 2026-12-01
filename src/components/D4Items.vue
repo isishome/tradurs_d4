@@ -1569,11 +1569,12 @@ defineExpose({ copyItem, create, hideEditable, openOffers, hideOffers })
                 :label="t('btn.cancel')"
                 :loading="activatedItem.loading"
                 :disable="disable"
-                color="rgb(150,150,150)"
+                dialog-action="secondary"
                 @click="activateShow = false"
               />
               <D4Btn
                 data-cy="item-apply-button"
+                dialog-action="primary"
                 :label="t('btn.apply')"
                 :loading="activatedItem.loading"
                 :disable="
@@ -1596,9 +1597,9 @@ defineExpose({ copyItem, create, hideEditable, openOffers, hideOffers })
       @submit="applyAdd"
       @hide="hideAdd"
     >
-      <template #top>
+      <template #top="{ titleId }">
         <q-card-section class="row items-center justify-between">
-          <div class="name q-ml-md">
+          <div :id="titleId" class="name q-ml-md">
             {{ t('attribute.request', { attr: t(add.category as string) }) }}
           </div>
           <div class="text-caption q-ml-md">
@@ -1659,10 +1660,11 @@ defineExpose({ copyItem, create, hideEditable, openOffers, hideOffers })
               <D4Btn
                 :label="t('btn.cancel')"
                 :disable="disable"
-                color="rgb(150,150,150)"
+                dialog-action="secondary"
                 @click="add.show = false"
               />
               <D4Btn
+                dialog-action="primary"
                 :label="t('btn.request')"
                 :progress="disable"
                 type="submit"
@@ -1679,9 +1681,9 @@ defineExpose({ copyItem, create, hideEditable, openOffers, hideOffers })
       :persistent="disableOffers || progressOffer"
       :no-route-dismiss="false"
     >
-      <template #top>
+      <template #top="{ titleId }">
         <q-card-section class="row items-center justify-between">
-          <div class="text-h6 q-pl-sm">
+          <div :id="titleId" class="text-h6 q-pl-sm">
             {{ t('offer.list') }}
           </div>
           <q-btn

@@ -26,7 +26,7 @@ export default {
 </script>
 
 <script setup lang="ts">
-import { ref, computed, onMounted, reactive, watch } from 'vue'
+import { ref, computed, onMounted, watch } from 'vue'
 import { useQuasar, useMeta } from 'quasar'
 import {
   useRoute,
@@ -54,6 +54,7 @@ const $q = useQuasar()
 const route = useRoute()
 const router = useRouter()
 const gs = useGlobalStore()
+const account = useAccountStore()
 const { t, tm, rt, locale } = useI18n({ useScope: 'global' })
 const noticeContents = computed(() => resolveMessages(tm('notice.contents'), rt) as Array<IParagraph>)
 const { check } = useAdBlock()
@@ -124,20 +125,28 @@ useMeta(() => {
   }
 })
 
-const notice = reactive<{ open: boolean; close: boolean }>({
-  open: false,
-  close: false
-})
+const noticeOpen = ref(false)
+const initialNoticesDone = ref(false)
+const guideVisible = ref(false)
 const noticeCookie = 'd4.update.20261202.1'
+
+const afterConsent = () => {
+  noticeOpen.value = !$q.cookies.has(noticeCookie)
+  initialNoticesDone.value = !noticeOpen.value
+}
 
 const close = () => {
   $q.cookies.set(noticeCookie, 'confirm', { expires: 7, path: '/' })
-  notice.open = false
+  noticeOpen.value = false
 }
 
-const checkAd = () => {
-  if (!(route.name === 'support' && route.params.section === 'allow')) {
-    check({
+const canShowAdNotice = computed(() =>
+  initialNoticesDone.value && !account.battleTagGuide && !guideVisible.value &&
+  !(route.name === 'support' && route.params.section === 'allow')
+)
+watch([canShowAdNotice, reloadAdKey], ([canShow], _, onCleanup) => {
+  if (canShow) {
+    const dismiss = check({
       actions: [
         {
           noCaps: true,
@@ -154,26 +163,22 @@ const checkAd = () => {
         }
       ]
     })
+    if (dismiss) onCleanup(dismiss)
   }
-}
-
-watch(reloadAdKey, (val, old) => {
-  if (val !== old) checkAd()
 })
 
 onMounted(() => {
   document.documentElement.setAttribute('lang', locale.value as string)
-  notice.open = !$q.cookies.has(noticeCookie)
-  checkAd()
 })
 </script>
 
 <template>
-  <D4Dialog v-model="notice.open" persistent>
-    <template #top>
+  <D4Dialog v-model="noticeOpen" persistent @hide="initialNoticesDone = true">
+    <template #top="{ titleId }">
       <q-card-section class="row no-wrap items-center justify-between">
         <div>
           <div
+            :id="titleId"
             class="text-weight-bold"
             :class="$q.screen.gt.sm ? 'q-pa-md text-h6' : 'q-pa-sm text-body2'"
           >
@@ -185,7 +190,7 @@ onMounted(() => {
           aria-label="Tradurs Close Button"
           class="no-hover icon"
           :ripple="false"
-          @click="notice.open = false"
+          @click="noticeOpen = false"
         >
           <img
             src="/images/icons/close.svg"
@@ -270,8 +275,8 @@ onMounted(() => {
     </template>
   </D4Dialog>
   <router-view />
-  <BattleTagGuide />
-  <ConsentBanner />
+  <BattleTagGuide v-if="initialNoticesDone" @showing="guideVisible = true" @hidden="guideVisible = false" />
+  <ConsentBanner @resolved="afterConsent" />
 </template>
 
 <style scoped>

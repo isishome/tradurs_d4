@@ -239,6 +239,7 @@ const parsEvaluations = computed(() =>
       />
     </div>
     <D4Btn
+      dialog-action="primary"
       :label="t('btn.offer')"
       :loading="data.loading"
       :disable="disable"
@@ -284,8 +285,8 @@ const parsEvaluations = computed(() =>
               @click="turnDownOffer"
             />
             <D4Btn
+              dialog-action="primary"
               :label="t('btn.accept')"
-              color="var(--q-primary)"
               :loading="data.loading"
               :disable="disable"
               :progress="progress"
@@ -303,8 +304,8 @@ const parsEvaluations = computed(() =>
           />
           <D4Btn
             v-else-if="isTradeable"
+            dialog-action="primary"
             :label="t('btn.complete')"
-            color="var(--q-primary)"
             :loading="data.loading"
             :disable="disable"
             :progress="progress"

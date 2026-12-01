@@ -11,7 +11,10 @@ import {
   type RuneUpgradeRecipe
 } from 'src/data/legacy-rune-upgrades'
 
-const props = defineProps<{ recipe: RuneUpgradeRecipe }>()
+const props = defineProps<{
+  recipe: RuneUpgradeRecipe
+  titleId?: string
+}>()
 const { t, locale } = useI18n({ useScope: 'global' })
 const is = useItemStore()
 
@@ -72,7 +75,7 @@ const runeImageClass = (code: LegacyRuneCode) => ({
       </div>
       <div class="col detail-heading">
         <div class="row no-wrap items-start justify-between">
-          <div class="name text-unique">
+          <div :id="titleId" class="name text-unique">
             {{ inputName }} → {{ outputName }}
           </div>
           <div v-if="$slots.actions" class="detail-actions">
@@ -152,33 +155,35 @@ const runeImageClass = (code: LegacyRuneCode) => ({
     </q-card-section>
 
     <q-separator />
-    <q-card-section class="detail-block gap-notice">
-      <div class="detail-title text-subtitle2">
-        {{ t('runeUpgradeKnowledge.gapTitle') }}
-      </div>
-      <p class="text-body2 text-grey q-mb-none q-mt-sm">
-        {{ t('runeUpgradeKnowledge.gapDescription') }}
-      </p>
-    </q-card-section>
+    <div :key="recipe.key" class="knowledge-detail-body">
+      <q-card-section class="detail-block gap-notice">
+        <div class="detail-title text-subtitle2">
+          {{ t('runeUpgradeKnowledge.gapTitle') }}
+        </div>
+        <p class="text-body2 text-grey q-mb-none q-mt-sm">
+          {{ t('runeUpgradeKnowledge.gapDescription') }}
+        </p>
+      </q-card-section>
 
-    <q-separator />
-    <q-card-section class="detail-block source-block">
-      <div class="detail-title text-subtitle2">
-        {{ t('runeUpgradeKnowledge.sourceTitle') }}
-      </div>
-      <p class="text-caption text-grey q-mb-sm q-mt-sm">
-        {{ t('runeUpgradeKnowledge.sourceNotice') }}
-      </p>
-      <div class="column items-start q-gutter-y-xs">
-        <a
-          v-for="source in runeUpgradeSources"
-          :key="source.key"
-          :href="source.url"
-          target="_blank"
-          rel="noopener noreferrer"
-        >{{ t(source.labelKey) }}</a>
-      </div>
-    </q-card-section>
+      <q-separator />
+      <q-card-section class="detail-block source-block">
+        <div class="detail-title text-subtitle2">
+          {{ t('runeUpgradeKnowledge.sourceTitle') }}
+        </div>
+        <p class="text-caption text-grey q-mb-sm q-mt-sm">
+          {{ t('runeUpgradeKnowledge.sourceNotice') }}
+        </p>
+        <div class="column items-start q-gutter-y-xs">
+          <a
+            v-for="source in runeUpgradeSources"
+            :key="source.key"
+            :href="source.url"
+            target="_blank"
+            rel="noopener noreferrer"
+          >{{ t(source.labelKey) }}</a>
+        </div>
+      </q-card-section>
+    </div>
   </div>
 </template>
 
@@ -331,7 +336,7 @@ const runeImageClass = (code: LegacyRuneCode) => ({
   }
 
   .craft-flow.with-gem {
-    grid-template-columns: minmax(58px, 1fr) auto minmax(82px, 1.2fr) auto minmax(58px, 1fr);
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1.2fr) auto minmax(0, 1fr);
   }
 
   .material-image-frame {
@@ -346,6 +351,32 @@ const runeImageClass = (code: LegacyRuneCode) => ({
   .gem-image {
     width: 44px;
     height: 44px;
+  }
+}
+@media (max-height: 480px) {
+  .mobile-knowledge-detail > .detail-hero,
+  .mobile-knowledge-detail > .detail-block {
+    padding-block: 6px;
+  }
+
+  .mobile-knowledge-detail .detail-output-frame,
+  .mobile-knowledge-detail .material-image-frame {
+    width: 40px;
+    height: 40px;
+  }
+
+  .mobile-knowledge-detail .detail-output-image,
+  .mobile-knowledge-detail .material-image {
+    width: auto;
+    height: 34px;
+  }
+
+  .mobile-knowledge-detail .craft-flow {
+    margin-top: 6px;
+  }
+
+  .mobile-knowledge-detail .material-name {
+    min-height: 0;
   }
 }
 </style>

@@ -392,6 +392,7 @@ export default {
     typeValueNotFound: 'Item type value information not found',
     nameNotFound: 'Item name information not found',
     requireNotFound: 'Item requires level information not found',
+    selectImageFile: 'Select an image file',
     dragAndDrop: 'Drag & Drop',
     or: 'or',
     browse: 'browse',

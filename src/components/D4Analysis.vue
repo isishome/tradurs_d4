@@ -679,9 +679,9 @@ const beforeHideDropBox = () => {
       max-width="80vw"
       @before-hide="beforeHide"
     >
-      <template #top>
+      <template #top="{ titleId }">
         <q-card-section>
-          <div class="text-h6 q-px-sm text-center">
+          <div :id="titleId" class="text-h6 q-px-sm text-center">
             {{ t('analyze.title') }}
           </div>
         </q-card-section>
@@ -725,6 +725,9 @@ const beforeHideDropBox = () => {
       @show="showDropBox"
       @before-hide="beforeHideDropBox"
     >
+      <template #top="{ titleId }">
+        <div :id="titleId" class="text-h6 q-pa-md">{{ t('analyze.selectImageFile') }}</div>
+      </template>
       <template #middle>
         <div
           ref="dropArea"
@@ -761,8 +764,8 @@ const beforeHideDropBox = () => {
       @show="onShowCropBox"
       @before-hide="onBeforeHideCropBox"
     >
-      <template #top>
-        <div class="text-h6 q-pa-md">
+      <template #top="{ titleId }">
+        <div :id="titleId" class="text-h6 q-pa-md">
           {{ t('analyze.cropArea') }}
         </div>
       </template>
@@ -779,10 +782,11 @@ const beforeHideDropBox = () => {
           <D4Btn
             :label="t('btn.cancel')"
             :disable="loading"
-            color="rgb(150,150,150)"
+            dialog-action="secondary"
             v-close-popup
           />
           <D4Btn
+            dialog-action="primary"
             :label="t('btn.recognizeSelectedArea')"
             :loading="loading"
             :disable="disable || cropBox.loading"

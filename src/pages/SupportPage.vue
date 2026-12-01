@@ -1,11 +1,10 @@
 <script setup lang="ts">
 import { ref, reactive, computed, watch, onMounted } from 'vue'
-import { useQuasar, scroll, QExpansionItem } from 'quasar'
+import { scroll } from 'quasar'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { resolveMessages } from 'src/i18n/resolve-messages'
-import { useGlobalStore } from 'stores/global-store'
-import { useAccountStore } from 'stores/account-store'
+import { helpImageDimensions } from 'src/data/help-image-dimensions'
 
 interface Answer {
   type: string
@@ -18,71 +17,54 @@ interface Support {
   id: string
   question: string
   answer: Array<Answer>
-  show: boolean
 }
 
 const props = defineProps<{
   section?: string
 }>()
 
-const $q = useQuasar()
 const { getScrollTarget, setVerticalScrollPosition } = scroll
 const route = useRoute()
 const router = useRouter()
 const { t, tm, rt } = useI18n({ useScope: 'global' })
-const gs = useGlobalStore()
-const as = useAccountStore()
-
-const supportRefs = ref<Array<QExpansionItem>>([])
-const support = computed(() => reactive(resolveMessages(tm('support'), message => rt(message, { x: '{x}' })) as Array<Support>))
-const findSection = ref<string>(props.section || 'basic')
-const contact = reactive<{
-  show: boolean
-  open: boolean
-  contents: string | null
-  disable: boolean
-}>({
-  show: true,
-  open: false,
-  contents: null,
-  disable: false
-})
-
-const afterShow = () => {
-  const findSectionIndex = support.value.findIndex(
-    (s) => s.id === findSection.value
-  )
-
-  if (findSectionIndex !== -1 && supportRefs.value[findSectionIndex]) {
-    const el = supportRefs.value[findSectionIndex].$el
-    const scrollTarget = getScrollTarget(el)
-    const offset = findSection.value === 'basic' ? 0 : el.offsetTop
-    setVerticalScrollPosition(scrollTarget, offset, 100)
-  }
-}
-
-const selectSection = async (s: Support) => {
-  if (s.show)
-    await router.push({
-      name: 'support',
-      params: { lang: route.params.lang, section: s.id },
-      state: { noScrollTop: true }
-    })
-}
-
-watch(
-  () => route.params.section,
-  (val, old) => {
-    if (val !== old && route.name === 'support') {
-      findSection.value = (val as string) ?? 'basic'
-    }
-  }
+const support = computed(() =>
+  resolveMessages(tm('support'), message => rt(message, { x: '{x}' })) as Support[]
 )
+const section = computed(() => support.value.find(s => s.id === props.section)?.id ?? 'basic')
+const openSections = reactive(new Set([section.value]))
+const visitedSections = reactive(new Set(openSections))
+const contactOpen = ref(true)
 
+function scrollToSection(id: string) {
+  if (id !== section.value) return
+  const el = document.getElementById(`help-${id}`)
+  if (el) setVerticalScrollPosition(getScrollTarget(el), id === 'basic' ? 0 : el.offsetTop, 100)
+}
+
+function openSection(id: string) {
+  visitedSections.add(id)
+  openSections.add(id)
+}
+
+function selectSection(id: string, open: boolean) {
+  if (!open) {
+    openSections.delete(id)
+    return
+  }
+  openSection(id)
+  if (id !== props.section) void router.push({
+    name: 'support',
+    params: { lang: route.params.lang, section: id },
+    state: { noScrollTop: true }
+  })
+}
+
+watch(section, id => {
+  if (openSections.has(id)) scrollToSection(id)
+  else openSection(id)
+}, { flush: 'post' })
 onMounted(() => {
-  const activeSection = support.value.find((s) => s.id === findSection.value)
-
-  if (activeSection) activeSection.show = true
+  if (section.value !== 'basic') scrollToSection(section.value)
 })
 </script>
 
@@ -90,20 +72,20 @@ onMounted(() => {
   <div>
     <div class="top-space"></div>
     <q-list bordered class="rounded-borders">
-      <template v-for="s, idx in (support as Array<Support>)" :key="idx">
+      <template v-for="(s, idx) in support" :key="s.id">
         <q-separator v-show="idx !== 0" />
         <q-expansion-item
-          ref="supportRefs"
-          v-model="s.show"
-          :class="{ 'no-hover': s.show }"
+          :id="`help-${s.id}`"
+          :model-value="openSections.has(s.id)"
+          :class="{ 'no-hover': openSections.has(s.id) }"
           expand-icon="img:/images/icons/dropdown.svg"
           :label="s.question"
-          @update:model-value="selectSection(s)"
-          @after-show="afterShow"
+          @update:model-value="selectSection(s.id, $event)"
+          @after-show="scrollToSection(s.id)"
         >
           <q-item
-            class="row justify-center items-center"
-            :class="$q.screen.lt.sm ? 'q-px-md' : 'q-px-xl'"
+            v-if="visitedSections.has(s.id)"
+            class="help-answer row justify-center items-center"
             style="background-color: var(--q-cloud)"
           >
             <q-item-label>
@@ -116,6 +98,8 @@ onMounted(() => {
                 <img
                   v-if="a.type === 'image'"
                   :src="`/images/help/${s.id}/${a.contents}.webp`"
+                  v-bind="helpImageDimensions[`${s.id}/${a.contents}`]"
+                  loading="lazy"
                   alt="Tradurs Notice Image"
                 />
                 <div
@@ -153,8 +137,8 @@ onMounted(() => {
 
       <q-separator />
       <q-expansion-item
-        v-model="contact.show"
-        :class="{ 'no-hover': contact.show }"
+        v-model="contactOpen"
+        :class="{ 'no-hover': contactOpen }"
         expand-icon="img:/images/icons/dropdown.svg"
         :label="t('contact.question')"
       >
@@ -191,6 +175,16 @@ onMounted(() => {
 </template>
 
 <style scoped>
+.help-answer {
+  padding-inline: 48px;
+}
+
+@media (max-width: 599px) {
+  .help-answer {
+    padding-inline: 16px;
+  }
+}
+
 .answer.text {
   min-height: 22px;
 }
@@ -201,12 +195,15 @@ onMounted(() => {
 
 .answer:deep(.text-area) {
   min-height: 14px;
+  word-break: normal;
+  overflow-wrap: break-word;
 }
 
 .answer:deep(img) {
   margin-top: 72px;
   margin-bottom: 10px;
   max-width: 100%;
+  height: auto;
   object-fit: cover;
   object-position: 0;
   overflow: hidden;

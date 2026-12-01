@@ -6,8 +6,11 @@ const prod: boolean = import.meta.env.PROD
 export function useAdBlock() {
   const check = ({ actions }: { actions?: Array<QNotifyAction> }) => {
     if (Math.random() > .8 && prod && !import.meta.env.QUASAR_SERVER) {
-      fetch('https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js').then(() => { }).catch(() => {
-        Notify.create({
+      const controller = new AbortController()
+      let dismiss: (() => void) | undefined
+      fetch('https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js', { signal: controller.signal }).catch(() => {
+        if (controller.signal.aborted) return
+        dismiss = Notify.create({
           progress: true,
           icon: 'img:/images/icons/warning.svg',
           classes: 'no-invert',
@@ -19,6 +22,10 @@ export function useAdBlock() {
           actions
         })
       })
+      return () => {
+        controller.abort()
+        dismiss?.()
+      }
     }
   }
 

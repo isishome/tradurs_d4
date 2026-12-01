@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, watch } from 'vue'
+import { ref, useId, watch } from 'vue'
 
 interface IProps {
   modelValue: boolean
@@ -37,6 +37,7 @@ const emit = defineEmits([
 ])
 
 const show = ref<boolean>(props.modelValue)
+const titleId = useId()
 
 watch(
   () => props.modelValue,
@@ -49,7 +50,7 @@ watch(
 <template>
   <q-dialog
     v-model="show"
-    aria-label="Tradurs Dialog"
+    :aria-labelledby="titleId"
     @show="emit('show')"
     @hide="emit('hide')"
     @before-show="emit('before-show')"
@@ -78,9 +79,9 @@ watch(
         :class="{ 'full-height column': maximized }"
         @submit="emit('submit')"
       >
-        <slot v-if="$slots.top" name="top"> </slot>
+        <slot v-if="$slots.top" name="top" :title-id="titleId" />
         <q-separator v-if="$slots.top && $slots.middle" />
-        <slot v-if="$slots.middle" name="middle"> </slot>
+        <slot v-if="$slots.middle" name="middle" :title-id="titleId" />
         <q-separator v-if="$slots.bottom" inset />
         <slot v-if="$slots.bottom" name="bottom"> </slot>
       </q-form>

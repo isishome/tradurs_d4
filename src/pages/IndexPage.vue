@@ -265,6 +265,7 @@ onUnmounted(() => {
 
 const getList = async (scrollTop?: boolean) => {
   const request = ++listRequest
+  rewardItem.value = undefined
   is.filter.loading = true
   disable.value = true
   listLoading.value = true
@@ -280,9 +281,11 @@ const getList = async (scrollTop?: boolean) => {
     items.value = result.items.map((item) => ({
       ...item, expanded: is.needExpand || isExpanded.value
     }))
-    rewardItem.value = result.reward
-      ? { ...result.reward, reward: true, expanded: isExpanded.value }
-      : undefined
+    void result.recommendation.then(item => {
+      if (item && request === listRequest && is.showRewardItem) {
+        rewardItem.value = { ...item, reward: true, expanded: isExpanded.value }
+      }
+    })
   } catch {
     if (request !== listRequest) return
     items.value = []
@@ -983,9 +986,9 @@ onMounted(() => {
       </div>
     </template>
     <D4Dialog v-model="errorInfo.show">
-      <template #top>
+      <template #top="{ titleId }">
         <q-card-section>
-          <div class="q-pa-md text-h6 text-weight-bold">
+          <div :id="titleId" class="q-pa-md text-h6 text-weight-bold">
             {{ errorInfo.title }}
           </div>
         </q-card-section>

@@ -7,6 +7,7 @@ import D4RunewordSequence from 'components/D4RunewordSequence.vue'
 import type { LegacyRunewordDefinition } from 'src/data/legacy-runewords'
 
 const props = defineProps<{
+  titleId?: string
   definition: LegacyRunewordDefinition
   modelValue?: number
 }>()
@@ -75,7 +76,7 @@ const isUniqueAffix = (id: number) => is.findAffix(id)?.type === 'unique'
       </div>
       <div class="col detail-heading">
         <div class="row no-wrap items-start justify-between">
-          <div class="name text-unique">
+          <div :id="titleId" class="name text-unique">
             {{ name }}
           </div>
           <div v-if="$slots.actions" class="detail-actions">
@@ -138,60 +139,62 @@ const isUniqueAffix = (id: number) => is.findAffix(id)?.type === 'unique'
       </div>
     </q-card-section>
 
-    <template v-if="selectedVariant">
-      <q-separator />
-      <q-card-section class="detail-block">
-        <div class="detail-title text-subtitle2">{{ t('properties') }}</div>
-        <ul class="detail-values">
-          <li v-for="id in selectedVariant.properties" :key="`property-${id}`">
-            <span class="affix-text">
-              {{ templateLabel(is.findProperty(id)?.label) }}
-            </span>
-          </li>
-        </ul>
-      </q-card-section>
+    <q-separator v-if="selectedVariant" />
+    <div :key="selectedFixedItemId" class="knowledge-detail-body">
+      <template v-if="selectedVariant">
+        <q-card-section class="detail-block">
+          <div class="detail-title text-subtitle2">{{ t('properties') }}</div>
+          <ul class="detail-values">
+            <li v-for="id in selectedVariant.properties" :key="`property-${id}`">
+              <span class="affix-text">
+                {{ templateLabel(is.findProperty(id)?.label) }}
+              </span>
+            </li>
+          </ul>
+        </q-card-section>
 
-      <q-separator />
-      <q-card-section class="detail-block">
-        <div class="detail-title text-subtitle2">{{ t('affixes') }}</div>
-        <ul class="detail-values affix-values">
-          <li
-            v-for="id in selectedVariant.affixes"
-            :key="`affix-${id}`"
-            :class="{ 'unique-affix': isUniqueAffix(id) }"
-          >
-            <D4Affix
-              v-if="isUniqueAffix(id)"
-              class="col"
-              :data="{ affixId: id, affixValues: [] }"
-            />
-            <span v-else class="affix-text">
-              {{ templateLabel(is.findAffix(id)?.label) }}
-            </span>
-          </li>
-        </ul>
-      </q-card-section>
-
-      <template v-if="selectedVariant.restrictions?.length">
         <q-separator />
         <q-card-section class="detail-block">
-          <div class="detail-title text-subtitle2">{{ t('restrictions') }}</div>
-          <div class="restriction-list row q-gutter-xs q-mt-sm">
-            <q-badge
-              v-for="id in selectedVariant.restrictions"
-              :key="`restriction-${id}`"
-              outline
-              color="primary"
-              :label="templateLabel(is.findRestriction(id)?.label)"
-            />
-          </div>
+          <div class="detail-title text-subtitle2">{{ t('affixes') }}</div>
+          <ul class="detail-values affix-values">
+            <li
+              v-for="id in selectedVariant.affixes"
+              :key="`affix-${id}`"
+              :class="{ 'unique-affix': isUniqueAffix(id) }"
+            >
+              <D4Affix
+                v-if="isUniqueAffix(id)"
+                class="col"
+                :data="{ affixId: id, affixValues: [] }"
+              />
+              <span v-else class="affix-text">
+                {{ templateLabel(is.findAffix(id)?.label) }}
+              </span>
+            </li>
+          </ul>
         </q-card-section>
-      </template>
-    </template>
 
-    <q-card-section class="value-notice text-caption text-grey">
-      {{ t('runewordKnowledge.valueNotice') }}
-    </q-card-section>
+        <template v-if="selectedVariant.restrictions?.length">
+          <q-separator />
+          <q-card-section class="detail-block">
+            <div class="detail-title text-subtitle2">{{ t('restrictions') }}</div>
+            <div class="restriction-list row q-gutter-xs q-mt-sm">
+              <q-badge
+                v-for="id in selectedVariant.restrictions"
+                :key="`restriction-${id}`"
+                outline
+                color="primary"
+                :label="templateLabel(is.findRestriction(id)?.label)"
+              />
+            </div>
+          </q-card-section>
+        </template>
+      </template>
+
+      <q-card-section class="value-notice text-caption text-grey">
+        {{ t('runewordKnowledge.valueNotice') }}
+      </q-card-section>
+    </div>
   </div>
 </template>
 
@@ -335,6 +338,17 @@ const isUniqueAffix = (id: number) => is.findAffix(id)?.type === 'unique'
 
   .value-notice {
     padding: 12px 14px 18px;
+  }
+}
+@media (max-height: 480px) {
+  .mobile-knowledge-detail > .detail-hero,
+  .mobile-knowledge-detail > .detail-block {
+    padding-block: 6px;
+  }
+
+  .mobile-knowledge-detail .detail-image {
+    width: 48px !important;
+    height: 58px !important;
   }
 }
 </style>

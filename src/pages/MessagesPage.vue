@@ -440,8 +440,8 @@ onMounted(() => {
       @hide="close"
       :persistent="answer.loading"
     >
-      <template #top>
-        <div class="q-pa-md text-h6">
+      <template #top="{ titleId }">
+        <div :id="titleId" class="q-pa-md text-h6">
           {{ t('contact.answer') }}
         </div>
       </template>
@@ -473,10 +473,11 @@ onMounted(() => {
           <D4Btn
             :label="t('btn.cancel')"
             :disable="answer.loading"
-            color="rgb(150,150,150)"
+            dialog-action="secondary"
             @click="answer.open = false"
           />
           <D4Btn
+            dialog-action="primary"
             :label="t('contact.send')"
             :loading="answer.loading"
             type="submit"

@@ -52,21 +52,24 @@ test('catalog failure does not mark a partial catalog ready or retry in flight',
   assert.equal(calls, 7)
 })
 
-test('listing snapshot waits for both catalog and recommendation', async () => {
+test('catalog gates listing display while a pending recommendation does not', async () => {
   const catalog = deferred(), reward = deferred()
   let committed = false
   const result = loadInitialTrade(catalog.promise, Promise.resolve([{ itemId: 'list' }]), reward.promise)
     .then(value => { committed = true; return value })
-  catalog.resolve()
-  await Promise.resolve()
+  await new Promise(resolve => setImmediate(resolve))
   assert.equal(committed, false)
+  catalog.resolve()
+  const { items, recommendation } = await result
+  assert.deepEqual(items, [{ itemId: 'list' }])
   reward.resolve([{ itemId: 'recommendation' }])
-  assert.deepEqual(await result, { items: [{ itemId: 'list' }], reward: { itemId: 'recommendation' } })
+  assert.deepEqual(await recommendation, { itemId: 'recommendation' })
 })
 
 test('recommendation failure preserves listings; catalog/listing failure rejects', async () => {
-  assert.deepEqual(await loadInitialTrade(Promise.resolve(), Promise.resolve([{ itemId: 'list' }]), Promise.reject('offline')),
-    { items: [{ itemId: 'list' }], reward: undefined })
+  const result = await loadInitialTrade(Promise.resolve(), Promise.resolve([{ itemId: 'list' }]), Promise.reject('offline'))
+  assert.deepEqual(result.items, [{ itemId: 'list' }])
+  assert.equal(await result.recommendation, undefined)
   await assert.rejects(loadInitialTrade(Promise.reject(new Error('catalog')), Promise.resolve([]), Promise.resolve([])))
   await assert.rejects(loadInitialTrade(Promise.resolve(), Promise.reject(new Error('list')), Promise.resolve([])))
 })

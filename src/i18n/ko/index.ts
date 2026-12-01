@@ -386,6 +386,7 @@ export default {
     typeValueNotFound: '아이템 유형 값 정보를 찾지 못했습니다',
     nameNotFound: '아이템 명 정보를 찾지 못했습니다',
     requireNotFound: '아이템 요구 레벨 정보를 찾지 못했습니다',
+    selectImageFile: '이미지 파일 선택',
     dragAndDrop: '드래그 & 드롭',
     or: '또는',
     browse: '파일 선택',

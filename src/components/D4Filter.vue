@@ -653,10 +653,10 @@ defineExpose({
       :maximized="$q.screen.lt.md"
       @before-show="beforeShowAttribute"
     >
-      <template #top>
+      <template #top="{ titleId }">
         <q-item-label header class="row justify-between items-center">
           <div class="row items-center q-gutter-sm">
-            <div class="text-h6 text-primary">
+            <div :id="titleId" class="text-h6 text-primary">
               {{ t('filter.advanced') }}
             </div>
             <q-icon class="icon" name="img:/images/icons/help.svg" size="19px">
@@ -742,10 +742,11 @@ defineExpose({
               <D4Btn
                 :label="t('btn.close')"
                 :disable="filterLoading"
-                color="rgb(150,150,150)"
+                dialog-action="secondary"
                 @click="closeAttribute"
               />
               <D4Btn
+                dialog-action="primary"
                 :label="t('btn.apply')"
                 :disable="filterLoading"
                 @click="applyAttribute"

@@ -12,6 +12,9 @@
   --q-light-border: #dddddd;
   --q-dark: #1a1a1a;
   --q-dark-page: #040404;
+  --dialog-action-primary: color-mix(in srgb, var(--q-primary) 66%, var(--q-dark-page));
+  --dialog-action-secondary: #646464;
+  --dialog-action-secondary-dark: #969696;
   --q-dark-border: #333333;
   --q-positive: #21ba45;
   --q-negative: #c10015;
@@ -60,6 +63,11 @@
 body {
   font-family: var(--app-font-family);
   letter-spacing: var(--app-letter-spacing);
+}
+
+.q-dialog button:focus-visible {
+  outline: 2px solid var(--q-primary);
+  outline-offset: 2px;
 }
 
 body.body--light::before {

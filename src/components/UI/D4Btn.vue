@@ -8,6 +8,7 @@ interface IProps {
   type?: 'button' | 'submit' | 'reset'
   label?: string
   color?: string
+  dialogAction?: 'primary' | 'secondary'
   textColor?: string
   round?: boolean
   shadow?: boolean
@@ -40,13 +41,15 @@ const textWidth = computed(() =>
   $q.screen.width > 600 ? fontWidthGt.value : fontWidthLt.value
 )
 const textHeight = computed(() => ($q.screen.width > 600 ? 37 : 30))
-const bg = computed<string>(() =>
-  $q.dark.isActive
-    ? `background: radial-gradient(ellipse at top, ${
-        props.color ? props.color : 'var(--q-primary)'
-      }, 30%, var(--q-dark-page));`
-    : `background-color: ${props.color ? props.color : 'var(--q-primary)'};`
-)
+const bg = computed(() => {
+  let color = props.color ?? 'var(--q-primary)'
+  if ($q.dark.isActive) {
+    if (props.dialogAction === 'secondary') color = 'var(--dialog-action-secondary-dark)'
+    return `background: radial-gradient(ellipse at top, ${color}, 30%, var(--q-dark-page));`
+  }
+  if (props.dialogAction) color = `var(--dialog-action-${props.dialogAction})`
+  return `background-color: ${color};`
+})
 const tc = computed<string>(
   () => `color:${props.textColor ? props.textColor : 'var(--q-light-page)'};`
 )
@@ -71,7 +74,9 @@ const click = () => {
     <div v-show="!loading" class="btn-wrap" :class="{ frame: !round }">
       <button
         :type="type"
-        aria-label="Tradurs Button"
+        :aria-label="dialogAction ? label : 'Tradurs Button'"
+        :disabled="!!dialogAction && (disable || loading || progress)"
+        :aria-busy="dialogAction && (loading || progress) ? true : undefined"
         class="btn row items-center no-wrap all-pointer-events"
         :class="[
           { round },

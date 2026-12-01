@@ -269,11 +269,12 @@ watch(
       maximized
       @hide="closeMobileDetail"
     >
-      <template #middle>
+      <template #middle="{ titleId }">
         <D4RunewordKnowledgeDetail
           v-model="selectedFixedItemId"
+          :title-id="titleId"
           :definition="selectedDefinition"
-          class="col scroll mobile-detail"
+          class="col mobile-knowledge-detail"
         >
           <template #actions>
             <q-btn
@@ -398,10 +399,6 @@ watch(
 
   .runeword-list :deep(.q-item) {
     min-height: 64px;
-  }
-
-  .mobile-detail {
-    overscroll-behavior: contain;
   }
 }
 </style>

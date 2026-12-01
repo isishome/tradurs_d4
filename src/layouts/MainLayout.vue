@@ -1099,7 +1099,7 @@ watch(
           style="z-index: 9999; position: fixed"
         />
         <div class="row justify-center">
-          <div class="main-content">
+          <div class="main-content" :class="{ 'rune-recipe-content': route.name === 'knowledgeRuneRecipe' }">
             <div class="view max-width">
               <div class="row justify-center top-ads">
                 <Adsense
@@ -1112,7 +1112,8 @@ watch(
                   :key="`top-${reloadAdKey}`"
                 />
               </div>
-              <q-no-ssr>
+              <RouterView v-if="route.name === 'support'" />
+              <q-no-ssr v-else>
                 <div v-if="gs.catalogFailed" class="q-pa-xl text-center" role="alert">
                   {{ t('page.ftc') }}
                 </div>
@@ -1251,6 +1252,12 @@ watch(
 }
 @media (max-width: 599px) {
   .main-content { width: 100%; padding: 8px; }
+}
+.main-content.rune-recipe-content {
+  padding-inline: clamp(8px, calc(10% - 52px), 48px);
+}
+.rune-recipe-content .view {
+  margin-inline: auto;
 }
 
 .page:deep(.sub) {

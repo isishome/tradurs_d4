@@ -19,7 +19,8 @@ const { t } = useI18n({ useScope: 'global' })
 const is = useItemStore()
 const query = ref('')
 const mobileDetailOpen = ref(false)
-const isMobile = computed(() => $q.screen.lt.sm)
+// A 300px recipe list and its detail panel need more room than the 600px phone breakpoint.
+const isMobile = computed(() => $q.screen.width < 724)
 const legacyRunes = new Set<LegacyRuneCode>(['jah', 'ohm', 'thul', 'vex'])
 
 const runeImageClass = (code: LegacyRuneCode) => ({
@@ -234,10 +235,11 @@ watch(
       maximized
       @hide="closeMobileDetail"
     >
-      <template #middle>
+      <template #middle="{ titleId }">
         <D4RuneUpgradeKnowledgeDetail
+          :title-id="titleId"
           :recipe="selectedRecipe"
-          class="col scroll mobile-detail"
+          class="col mobile-knowledge-detail"
         >
           <template #actions>
             <q-btn
@@ -383,7 +385,7 @@ watch(
   background: rgba(255, 255, 255, 0.9);
 }
 
-@media (max-width: 599px) {
+@media (max-width: 723px) {
   .knowledge-header {
     padding: 10px 12px;
   }
@@ -394,10 +396,6 @@ watch(
 
   .recipe-list :deep(.q-item) {
     min-height: 68px;
-  }
-
-  .mobile-detail {
-    overscroll-behavior: contain;
   }
 }
 </style>
