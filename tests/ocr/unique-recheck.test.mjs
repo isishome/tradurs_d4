@@ -27,6 +27,21 @@ test('Arioc chance50 is fixed and must not consume the damage-roll slot',()=>{
  }
 })
 
+test('Season 16 poison temper reads its damage roll separately from instant poison', () => {
+  for (const [language, id, line] of [
+    ['ko', 1077, '행운의 적중: 최대 40% 확률로 10초간 중독 피해 1,920 [1,500 - 2,400]'],
+    ['ko', 1077, '행운의 적중: 최대 40% 확률로 10초에 걸쳐 중독 피해를 1,920 [1,500 - 2,400] 줌'],
+    ['en', 1077, 'Lucky Hit: Up to a 40% Chance to Deal 1,920 [1,500 - 2,400] Poisoning Damage over 10 seconds'],
+    ['ko', 713, '행운의 적중: 최대 40% 확률로 주는 독 피해 +1,920 [1,500 - 2,400]'],
+    ['en', 713, 'Lucky Hit: Up to a 40% Chance to Deal +1,920 [1,500 - 2,400] Poison Damage']
+  ]) {
+    const result = match([line], language)
+    assert.deepEqual(result.map(row => row.id), [id], line)
+    assert.deepEqual(result[0].values.returnValues, [1920])
+    assert.deepEqual(result[0].values.returnRangeValues, [{ min: 1500, max: 2400 }])
+  }
+})
+
 test('re-reviewed Unique numeric contracts exclude fixed values and preserve roll order',()=>{
  // Source-based synthetic rolls, not additional user captures or inferred default ranges.
  const cases=[

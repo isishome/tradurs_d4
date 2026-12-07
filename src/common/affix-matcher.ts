@@ -32,6 +32,10 @@ function simplify(text: string, phase: string) {
     .replace(/^ranksofthe(.+)passive$/, 'to$1')
     .replace(/^모든원소저항$/, '모든저항')
     .replace(/^저항(화염|냉기|번개|독|암흑)$/, '$1저항')
+    .replace(
+      /^행운의적중최대확률로초(?:간|동안|에걸쳐)중독피해(?:를)?(?:줌|줍니다)?$/,
+      '행운의적중최대확률로초에걸쳐중독피해를줌'
+    )
 }
 
 // Consume literals and placeholders in order, even when their values coincide.
