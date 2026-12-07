@@ -150,7 +150,7 @@ const upsertItem = (item: Item, done: Function) => {
       } else {
         as.checkSign()
         props.filter?.clearFilter()
-        router.push({ name: 'tradeList', params: { lang: route.params.lang } })
+        router.push({ name: 'tradeList', params: { lang: route.params.lang ?? null } })
       }
 
       Object.assign(item, response)
@@ -169,7 +169,7 @@ const relistItem = (item: Item, done: Function) => {
   is.relistItem(item.itemId)
     .then(() => {
       as.checkSign()
-      router.push({ name: 'tradeList', params: { lang: route.params.lang } })
+      router.push({ name: 'tradeList', params: { lang: route.params.lang ?? null } })
     })
     .catch(() => {
       done()
@@ -200,7 +200,7 @@ const reRegisterItem = (item: Item, done: Function) => {
   is.reRegisterItem(item.itemId)
     .then(() => {
       as.checkSign()
-      router.push({ name: 'tradeList', params: { lang: route.params.lang } })
+      router.push({ name: 'tradeList', params: { lang: route.params.lang ?? null } })
     })
     .catch(() => {
       done()
@@ -213,7 +213,7 @@ const deleteItem = (item: Item, done: Function) => {
   disable.value = true
   is.deleteItem(item.itemId)
     .then(() => {
-      router.push({ name: 'tradeList', params: { lang: route.params.lang } })
+      router.push({ name: 'tradeList', params: { lang: route.params.lang ?? null } })
     })
     .catch(() => {
       done()
@@ -375,7 +375,7 @@ watch(newItems, (val: number) => {
       t('btn.refresh'),
       () => {
         is.socket.newItems = 0
-        router.push({ name: 'tradeList', params: { lang: route.params.lang } })
+        router.push({ name: 'tradeList', params: { lang: route.params.lang ?? null } })
       }
     )
 })
@@ -396,7 +396,7 @@ watch(newOffer, (val: OfferInfo | null) => {
         } else
           router.push({
             name: 'itemInfo',
-            params: { lang: route.params.lang, itemid: val.itemId },
+            params: { lang: route.params.lang ?? null, itemid: val.itemId },
             state: { offers: true }
           })
       }
@@ -420,7 +420,7 @@ watch(acceptedOffer, (val: OfferInfo | null) => {
         } else
           router.push({
             name: 'itemInfo',
-            params: { lang: route.params.lang, itemid: val.itemId },
+            params: { lang: route.params.lang ?? null, itemid: val.itemId },
             state: { offers: true }
           })
       }
@@ -444,7 +444,7 @@ watch(retractedOffer, (val: OfferInfo | null) => {
         } else
           router.push({
             name: 'itemInfo',
-            params: { lang: route.params.lang, itemid: val.itemId },
+            params: { lang: route.params.lang ?? null, itemid: val.itemId },
             state: { offers: true }
           })
       }
@@ -468,7 +468,7 @@ watch(turnedDownOffer, (val: OfferInfo | null) => {
         } else
           router.push({
             name: 'itemInfo',
-            params: { lang: route.params.lang, itemid: val.itemId },
+            params: { lang: route.params.lang ?? null, itemid: val.itemId },
             state: { offers: true }
           })
       }
@@ -491,7 +491,7 @@ watch(complete, (val: { itemName: string; itemId: string } | null) => {
         } else
           router.push({
             name: 'itemInfo',
-            params: { lang: route.params.lang, itemid: val.itemId },
+            params: { lang: route.params.lang ?? null, itemid: val.itemId },
             state: { offers: true }
           })
       }
@@ -565,7 +565,7 @@ onUnmounted(() => {
     <D4Btn
       v-if="completeInfo"
       round
-      :to="{ name: 'tradeList', params: { lang: route.params.lang } }"
+      :to="{ name: 'tradeList', params: { lang: route.params.lang ?? null } }"
       class="sticky-btn"
       color="var(--q-light-normal)"
       shadow

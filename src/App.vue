@@ -157,7 +157,7 @@ watch([canShowAdNotice, reloadAdKey], ([canShow], _, onCleanup) => {
           handler: () => {
             router.push({
               name: 'support',
-              params: { lang: route.params.lang, section: 'allow' }
+              params: { lang: route.params.lang ?? null, section: 'allow' }
             })
           }
         }
@@ -240,7 +240,7 @@ onMounted(() => {
                   class="link text-underline no-hover"
                   :to="{
                     name: c.name,
-                    params: { lang: route.params.lang, ...c.params }
+                    params: { lang: route.params.lang ?? null, ...c.params }
                   }"
                   dense
                   no-caps

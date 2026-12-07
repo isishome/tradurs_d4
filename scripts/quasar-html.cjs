@@ -64,7 +64,7 @@ function quasarHtml() {
     },
     buildStart() {
       transformed.clear()
-      if (version !== '2.35.2') throw new Error('Review Quasar HTML fixes before upgrading Quasar')
+      if (version !== '2.36.0') throw new Error('Review Quasar HTML fixes before upgrading Quasar')
       for (const file of Object.keys(patches)) {
         patchSource(fs.readFileSync(path.join(root, 'src', file), 'utf8'), file)
       }

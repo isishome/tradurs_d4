@@ -110,7 +110,7 @@ const closeMobileDetail = () => {
   ) {
     void router.replace({
       name: 'knowledgeRuneword',
-      params: { lang: route.params.lang }
+      params: { lang: route.params.lang ?? null }
     })
   }
 }
@@ -201,7 +201,7 @@ watch(
             active-class="runeword-active"
             :to="{
               name: 'knowledgeRuneword',
-              params: { lang: route.params.lang, runeword: definition.key }
+              params: { lang: route.params.lang ?? null, runeword: definition.key }
             }"
             @click="openMobileDetail"
           >

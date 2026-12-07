@@ -12,8 +12,10 @@ import { defineConfig as configure } from '#q-app'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import htmlPatches from './scripts/quasar-html.cjs'
+import { readFileSync } from 'node:fs'
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const { quasarHtml } = htmlPatches
+const rootPackage = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8'))
 //const { mergeConfig } = require('vite')
 
 export default configure(function (ctx = {}) {
@@ -237,7 +239,12 @@ export default configure(function (ctx = {}) {
       // will mess up SSR
 
       // extendSSRWebserverConf (esbuildConf) {},
-      // extendPackageJson (json) {},
+      // Production installs dist/ssr/package.json, which does not inherit the
+      // root overrides. Carry only the security pin the SSR install needs;
+      // copying the qs pin would downgrade the version src-ssr resolves.
+      extendSSRPackageJson (json) {
+        json.overrides = { 'engine.io-client': rootPackage.overrides['engine.io-client'] }
+      },
 
       pwa: false,
 

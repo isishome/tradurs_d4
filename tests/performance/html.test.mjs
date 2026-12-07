@@ -27,7 +27,7 @@ await build({
   external: ['vue'],
   outfile: path.join(root, 'tests/performance/.generated/html.mjs'),
   define: {
-    __QUASAR_VERSION__: '"2.35.2"', __QUASAR_SSR__: 'true',
+    __QUASAR_VERSION__: '"2.36.0"', __QUASAR_SSR__: 'true',
     __QUASAR_SSR_SERVER__: 'true', __QUASAR_SSR_CLIENT__: 'false',
     __QUASAR_SSR_PWA__: 'false', 'process.env.NODE_ENV': '"production"'
   },

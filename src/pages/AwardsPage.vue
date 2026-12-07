@@ -150,7 +150,7 @@ is.getAwards()
             :to="{
               name: 'itemInfo',
               params: {
-                lang: route.params.lang,
+                lang: route.params.lang ?? null,
                 itemid: awards.highPriced[0]?.itemId
               }
             }"
@@ -209,7 +209,7 @@ is.getAwards()
             class="etc"
             :to="{
               name: 'itemInfo',
-              params: { lang: route.params.lang, itemid: ranker?.itemId }
+              params: { lang: route.params.lang ?? null, itemid: ranker?.itemId }
             }"
           >
             <q-item-section>

@@ -92,7 +92,7 @@ const unblocks = () => {
 const move = (val: number) => {
   router.push({
     name: "blocks",
-    params: { lang: route.params.lang },
+    params: { lang: route.params.lang ?? null },
     query: { page: page.value + val }
   })
 }

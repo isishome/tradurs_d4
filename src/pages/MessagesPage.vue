@@ -124,7 +124,7 @@ const close = () => {
 const move = (val: number) => {
   router.push({
     name: 'messages',
-    params: { lang: route.params.lang },
+    params: { lang: route.params.lang ?? null },
     query: { page: page.value + val }
   })
 }
@@ -193,7 +193,7 @@ onMounted(() => {
               aria-label="Tradurs Refresh Button"
               :to="{
                 name: 'messages',
-                params: { lang: route.params.lang },
+                params: { lang: route.params.lang ?? null },
                 query: { page: !!!route.query.page ? 1 : undefined }
               }"
             >
@@ -336,7 +336,7 @@ onMounted(() => {
                   color="primary"
                   :to="{
                     name: 'itemInfo',
-                    params: { lang: route.params.lang, itemid: message.itemId },
+                    params: { lang: route.params.lang ?? null, itemid: message.itemId },
                     state: { offers: true }
                   }"
                 >

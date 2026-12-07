@@ -97,7 +97,7 @@ const closeMobileDetail = () => {
   if (isMobile.value && route.name === 'knowledgeRuneRecipe' && route.params.recipe) {
     void router.replace({
       name: 'knowledgeRuneRecipe',
-      params: { lang: route.params.lang }
+      params: { lang: route.params.lang ?? null }
     })
   }
 }
@@ -179,7 +179,7 @@ watch(
             active-class="recipe-active"
             :to="{
               name: 'knowledgeRuneRecipe',
-              params: { lang: route.params.lang, recipe: recipe.key }
+              params: { lang: route.params.lang ?? null, recipe: recipe.key }
             }"
             @click="openMobileDetail"
           >

@@ -65,10 +65,18 @@ const filterAttrs = (e: KeyboardEvent) => {
   attrNeedle.value = val
 }
 
-const selectAttr = (val: number | string): void => {
-  const findIndexAttr = selectedAttrs.value.findIndex((a) => a.value === val)
+// QSelect's toggleOption (click or keyboard) is the single source of
+// selection changes: it adds an option, removes an already selected one and
+// enforces max-values. Mirror its model into selectedAttrs here.
+const syncAttrs = (values: Array<number | string>): void => {
+  const added = values.filter(
+    (val) => !selectedAttrs.value.some((a) => a.value === val)
+  )
+  selectedAttrs.value = selectedAttrs.value.filter((a) =>
+    values.includes(a.value)
+  )
 
-  if (findIndexAttr === -1) {
+  for (const val of added) {
     const attr: Attr = {
       value: val,
       minmax: props.options
@@ -78,13 +86,11 @@ const selectAttr = (val: number | string): void => {
     }
     if (props.greatable) attr.affixGreater = 0
     selectedAttrs.value.push(attr)
-    attrRef.value?.hidePopup()
-    attrNeedle.value = undefined
-    moveScrollTarget(attrListRef.value)
-  } else {
-    attrRef.value?.hidePopup()
-    removeAttr(val)
   }
+
+  attrRef.value?.hidePopup()
+  attrNeedle.value = undefined
+  if (added.length) moveScrollTarget(attrListRef.value)
 
   update()
 }
@@ -145,11 +151,12 @@ watch(
         :options="filteredOptions"
         dropdown-icon="img:/images/icons/dropdown.svg"
         popup-content-class="scroll bordered limit-select"
+        @update:model-value="syncAttrs"
         @input.stop="filterAttrs"
         @blur="() => (attrNeedle = undefined)"
       >
         <template #option="scope">
-          <q-item v-bind="scope.itemProps" @click="selectAttr(scope.opt.value)">
+          <q-item v-bind="scope.itemProps">
             <q-item-section v-if="!noIcon" side>
               <q-img
                 v-if="scope.opt.effect"

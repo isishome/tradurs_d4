@@ -86,7 +86,7 @@ export default route(function (
       return { name: 'pnf' }
 
     if (requireAuth && !as.info.id)
-      return { name: 'tradeList', params: { lang: to.params.lang } }
+      return { name: 'tradeList', params: { lang: to.params.lang ?? null } }
 
     if (
       !!as.info.id &&

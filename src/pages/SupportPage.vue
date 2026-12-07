@@ -54,7 +54,7 @@ function selectSection(id: string, open: boolean) {
   openSection(id)
   if (id !== props.section) void router.push({
     name: 'support',
-    params: { lang: route.params.lang, section: id },
+    params: { lang: route.params.lang ?? null, section: id },
     state: { noScrollTop: true }
   })
 }

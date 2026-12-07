@@ -85,7 +85,7 @@ const reload = () => {
   else
     router.push({
       name: 'tradeList',
-      params: { lang: route.params.lang },
+      params: { lang: route.params.lang ?? null },
       query: { page: 1 },
       state: { scrollTop: true }
     })
@@ -352,7 +352,7 @@ const parseOfferPrice = (priceStr?: string) => {
 const move = (val: number) => {
   router.push({
     name: 'tradeList',
-    params: { lang: route.params.lang },
+    params: { lang: route.params.lang ?? null },
     query: { page: page.value + val }
   })
 }
@@ -681,7 +681,7 @@ watch(newOffer, (val: OfferInfo | null) => {
       () => {
         router.push({
           name: 'itemInfo',
-          params: { lang: route.params.lang, itemid: val.itemId },
+          params: { lang: route.params.lang ?? null, itemid: val.itemId },
           state: { offers: true }
         })
       }
@@ -700,7 +700,7 @@ watch(acceptedOffer, (val: OfferInfo | null) => {
       () => {
         router.push({
           name: 'itemInfo',
-          params: { lang: route.params.lang, itemid: val.itemId },
+          params: { lang: route.params.lang ?? null, itemid: val.itemId },
           state: { offers: true }
         })
       }
@@ -719,7 +719,7 @@ watch(retractedOffer, (val: OfferInfo | null) => {
       () => {
         router.push({
           name: 'itemInfo',
-          params: { lang: route.params.lang, itemid: val.itemId },
+          params: { lang: route.params.lang ?? null, itemid: val.itemId },
           state: { offers: true }
         })
       }
@@ -738,7 +738,7 @@ watch(turnedDownOffer, (val: OfferInfo | null) => {
       () => {
         router.push({
           name: 'itemInfo',
-          params: { lang: route.params.lang, itemid: val.itemId },
+          params: { lang: route.params.lang ?? null, itemid: val.itemId },
           state: { offers: true }
         })
       }
@@ -756,7 +756,7 @@ watch(complete, (val: OfferInfo | null) => {
       () => {
         router.push({
           name: 'itemInfo',
-          params: { lang: route.params.lang, itemid: val.itemId },
+          params: { lang: route.params.lang ?? null, itemid: val.itemId },
           state: { offers: true }
         })
       }

@@ -97,7 +97,7 @@ const sign = () => {
           else
             router.push({
               name: 'tradeList',
-              params: { lang: route.params.lang }
+              params: { lang: route.params.lang ?? null }
             })
         }
       })
@@ -149,7 +149,7 @@ const main = () => {
   is.sort = 'date_desc'
   router.push({
     name: 'tradeList',
-    params: { lang: route.params.lang },
+    params: { lang: route.params.lang ?? null },
     query: { page: (route.query.page as string) === '1' ? undefined : 1 }
   })
 }
@@ -267,7 +267,7 @@ watch(
             flat
             aria-label="Tradurs Support Button"
             :ripple="!$q.dark.isActive"
-            :to="{ name: 'support', params: { lang: route.params.lang } }"
+            :to="{ name: 'support', params: { lang: route.params.lang ?? null } }"
           >
             <img
               class="icon"
@@ -414,7 +414,7 @@ watch(
             <q-item
               v-ripple
               clickable
-              :to="{ name: 'tradeList', params: { lang: route.params.lang } }"
+              :to="{ name: 'tradeList', params: { lang: route.params.lang ?? null } }"
               exact-active-class="active"
             >
               <q-item-section side>
@@ -426,7 +426,7 @@ watch(
             <q-item
               v-ripple
               clickable
-              :to="{ name: 'awards', params: { lang: route.params.lang } }"
+              :to="{ name: 'awards', params: { lang: route.params.lang ?? null } }"
               exact-active-class="active"
             >
               <q-item-section side>
@@ -461,7 +461,7 @@ watch(
                   clickable
                   :to="{
                     name: 'knowledgeRuneword',
-                    params: { lang: route.params.lang }
+                    params: { lang: route.params.lang ?? null }
                   }"
                   active-class="active"
                 >
@@ -485,7 +485,7 @@ watch(
                   clickable
                   :to="{
                     name: 'knowledgeRuneRecipe',
-                    params: { lang: route.params.lang }
+                    params: { lang: route.params.lang ?? null }
                   }"
                   active-class="active"
                 >
@@ -534,7 +534,7 @@ watch(
                   clickable
                   :to="{
                     name: 'messages',
-                    params: { lang: route.params.lang }
+                    params: { lang: route.params.lang ?? null }
                   }"
                   active-class="active"
                 >
@@ -549,7 +549,7 @@ watch(
                   :inset-level="0.4"
                   v-ripple
                   clickable
-                  :to="{ name: 'blocks', params: { lang: route.params.lang } }"
+                  :to="{ name: 'blocks', params: { lang: route.params.lang ?? null } }"
                   active-class="active"
                 >
                   <q-item-section side>
@@ -562,7 +562,7 @@ watch(
                   :inset-level="0.4"
                   v-ripple
                   clickable
-                  :to="{ name: 'history', params: { lang: route.params.lang } }"
+                  :to="{ name: 'history', params: { lang: route.params.lang ?? null } }"
                   active-class="active"
                 >
                   <q-item-section side>
@@ -734,7 +734,7 @@ watch(
                 class="no-hover"
                 :class="{ active: route.name === 'tradeList' }"
                 :label="t('page.tradeList')"
-                :to="{ name: 'tradeList', params: { lang: route.params.lang } }"
+                :to="{ name: 'tradeList', params: { lang: route.params.lang ?? null } }"
               />
               <q-btn
                 flat
@@ -743,7 +743,7 @@ watch(
                 :ripple="false"
                 class="no-hover"
                 :class="{ active: route.name === 'awards' }"
-                :to="{ name: 'awards', params: { lang: route.params.lang } }"
+                :to="{ name: 'awards', params: { lang: route.params.lang ?? null } }"
               >
                 <span class="relative-position">
                   {{ t('page.awards') }}
@@ -779,7 +779,7 @@ watch(
                     clickable
                     :to="{
                       name: 'knowledgeRuneword',
-                      params: { lang: route.params.lang }
+                      params: { lang: route.params.lang ?? null }
                     }"
                     active-class="active"
                   >
@@ -802,7 +802,7 @@ watch(
                     clickable
                     :to="{
                       name: 'knowledgeRuneRecipe',
-                      params: { lang: route.params.lang }
+                      params: { lang: route.params.lang ?? null }
                     }"
                     active-class="active"
                   >
@@ -853,7 +853,7 @@ watch(
                     clickable
                     :to="{
                       name: 'messages',
-                      params: { lang: route.params.lang }
+                      params: { lang: route.params.lang ?? null }
                     }"
                     active-class="active"
                   >
@@ -869,7 +869,7 @@ watch(
                     clickable
                     :to="{
                       name: 'blocks',
-                      params: { lang: route.params.lang }
+                      params: { lang: route.params.lang ?? null }
                     }"
                     active-class="active"
                   >
@@ -884,7 +884,7 @@ watch(
                     clickable
                     :to="{
                       name: 'history',
-                      params: { lang: route.params.lang }
+                      params: { lang: route.params.lang ?? null }
                     }"
                     active-class="active"
                   >
@@ -946,7 +946,7 @@ watch(
             flat
             aria-label="Tradurs Support Button"
             :ripple="!$q.dark.isActive"
-            :to="{ name: 'support', params: { lang: route.params.lang } }"
+            :to="{ name: 'support', params: { lang: route.params.lang ?? null } }"
           >
             <img
               class="icon"

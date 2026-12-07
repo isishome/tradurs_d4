@@ -74,3 +74,12 @@ test('deployable output includes the viewport, public guide and missing-manifest
   assert.match(server, /ai-catalog\.json/)
   assert.ok(existsSync(path.join(dist, 'server/server-entry.js')))
 })
+
+test('production package manifest carries the root ws security override', () => {
+  // The container runs `npm install` on dist/ssr/package.json, so root overrides
+  // do not apply unless quasar.config.js copies them into the manifest.
+  const root = JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8'))
+  const manifest = JSON.parse(readFileSync(path.join(dist, 'package.json'), 'utf8'))
+  assert.ok(manifest.dependencies['socket.io-client'])
+  assert.deepEqual(manifest.overrides, { 'engine.io-client': root.overrides['engine.io-client'] })
+})
