@@ -1232,7 +1232,7 @@ defineExpose({ scrollEnd })
           />
         </div>
         <D4ItemCatalogDetails
-          class="q-mt-sm"
+          class="catalog-preview q-mt-sm"
           :item-type="_type"
           :item-type-value1="_typeValue1"
           :item-type-value2="_typeValue2"
@@ -1677,6 +1677,10 @@ defineExpose({ scrollEnd })
 .body--dark .quality:deep(.q-btn.active) {
   background-color: var(--q-light-page);
   color: var(--q-dark-page);
+}
+
+.catalog-preview {
+  row-gap: 4px;
 }
 
 .attribute {

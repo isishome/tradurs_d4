@@ -554,7 +554,6 @@ const onCopy = () => {
           <div
             v-if="(slots.properties || slots.description || showCatalogDetails) && !loading"
             class="column"
-            :class="{ 'q-gutter-y-xs': !$q.screen.lt.sm }"
             style="min-height: 25px"
           >
             <slot name="properties"> </slot>
@@ -570,7 +569,7 @@ const onCopy = () => {
           </div>
           <div
             v-if="runewordSetRunes.length > 0 && !loading"
-            class="column q-gutter-y-xs"
+            class="column"
           >
             <D4Material
               v-for="rune in runewordSetRunes"
@@ -654,11 +653,7 @@ const onCopy = () => {
               </q-item-label>
             </q-item-section>
           </q-item>
-          <div
-            v-show="showLevel"
-            class="column"
-            :class="{ 'q-gutter-y-xs': !$q.screen.lt.sm }"
-          >
+          <div v-show="showLevel" class="column">
             <div class="text-right q-pt-sm">
               <template v-if="!loading">
                 {{ t('item.level') }}: {{ requiredLevel }}

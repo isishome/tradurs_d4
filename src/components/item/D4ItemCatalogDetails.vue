@@ -80,7 +80,6 @@ const materials = computed(() => {
 .catalog-details {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 4px;
   overflow-wrap: anywhere;
 }
 </style>
