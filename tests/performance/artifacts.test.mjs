@@ -40,6 +40,32 @@ test('initial CSS reserves drawer space at the header breakpoint and includes th
   }
 })
 
+test('initial CSS keeps mobile form controls at a readable focus size', () => {
+  const directory = path.join(dist, 'client/assets')
+  const entry = readdirSync(directory).find(name => /^index\..*\.css$/.test(name))
+  const tree = postcss.parse(readFileSync(path.join(directory, entry), 'utf8'))
+  const declarations = []
+
+  tree.walkRules(rule => {
+    const selectors = rule.selectors.map(selector => selector.replace(/["']/g, ''))
+    if (!selectors.includes('input:not([type=hidden])')) return
+    rule.walkDecls('font-size', declaration => declarations.push({
+      selectors,
+      media: rule.parent.name === 'media' ? rule.parent.params.replace(/\s/g, '') : '',
+      value: declaration.value.replace(/\s/g, '')
+    }))
+  })
+
+  assert.equal(declarations.length, 1)
+  const [{ selectors, media, value }] = declarations
+  assert.equal(media, '(max-width:599px),(any-pointer:coarse)')
+  assert.equal(value, 'max(16px,1em)')
+  for (const selector of ['textarea:not([hidden])', 'select:not([hidden])',
+    '[contenteditable=]', '[contenteditable=true]', '[contenteditable=plaintext-only]']) {
+    assert.ok(selectors.includes(selector), selector)
+  }
+})
+
 test('home static imports exclude the editor, analysis, filter and OCR engine chunks', () => {
   const dir = path.join(dist, 'client/assets')
   const entry = readdirSync(dir).find(name => /^IndexPage\..*\.js$/.test(name))

@@ -65,6 +65,18 @@ body {
   letter-spacing: var(--app-letter-spacing);
 }
 
+/* iPhone Safari can zoom when a focused form control uses text below 16px. */
+@media (max-width: 599px), (any-pointer: coarse) {
+  input:not([type='hidden']),
+  textarea:not([hidden]),
+  select:not([hidden]),
+  [contenteditable=''],
+  [contenteditable='true'],
+  [contenteditable='plaintext-only'] {
+    font-size: max(16px, 1em);
+  }
+}
+
 .q-dialog button:focus-visible {
   outline: 2px solid var(--q-primary);
   outline-offset: 2px;

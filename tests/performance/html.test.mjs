@@ -15,10 +15,10 @@ const root = fileURLToPath(new URL('../../', import.meta.url))
 const plugin = quasarHtml()
 plugin.configResolved({ define: { 'import.meta.env.QUASAR_SERVER': 'true' } })
 plugin.buildStart()
+const quasarFixture = `export { Quasar, QItem, QIcon, QInput, QBtn, QExpansionItem, QSelect, QFile } from 'quasar';`
 await build({
   stdin: {
-    contents: `import { Quasar, QItem, QIcon, QInput, QBtn, QExpansionItem } from 'quasar';
-      export { Quasar, QItem, QIcon, QInput, QBtn, QExpansionItem };`,
+    contents: quasarFixture,
     resolveDir: root
   },
   bundle: true,
@@ -38,13 +38,12 @@ await build({
     })
     builder.onResolve({ filter: /^quasar$/ }, () => ({ path: 'quasar-imports', namespace: 'fixture' }))
     builder.onLoad({ filter: /.*/, namespace: 'fixture' }, () => ({
-      contents: plugin.transform(`import { Quasar, QItem, QIcon, QInput, QBtn, QExpansionItem } from 'quasar';
-        export { Quasar, QItem, QIcon, QInput, QBtn, QExpansionItem };`, 'fixture.js').code,
+      contents: plugin.transform(quasarFixture, 'fixture.js').code,
       resolveDir: root
     }))
   } }]
 })
-const { Quasar, QItem, QIcon, QInput, QBtn, QExpansionItem } = await import('./.generated/html.mjs')
+const { Quasar, QItem, QIcon, QInput, QBtn, QExpansionItem, QSelect, QFile } = await import('./.generated/html.mjs')
 
 async function render(component, props, slots) {
   const context = { req: { headers: {} } }
@@ -84,6 +83,19 @@ test('input and clear button are not nested in a label; native control retains a
     assert.match(html, /<input[^>]*aria-label="Item name"[^>]*id="search"/)
     assert.match(html, /<button[^>]*aria-label="Clear"/)
     assert.equal(/<input[^>]* disabled/.test(html), disable)
+  }
+})
+
+test('Quasar form controls expose native focus targets covered by the global mobile CSS', async () => {
+  const cases = [
+    [QInput, { type: 'number', inputClass: 'text-caption' }, /<input\b[^>]*class="[^"]*text-caption[^"]*"[^>]*type="number"/],
+    [QInput, { type: 'textarea' }, /<textarea\b/],
+    [QSelect, { modelValue: null, options: ['Rune'], useInput: true }, /<input\b[^>]*type="search"/],
+    [QSelect, { modelValue: null, options: ['Rune'] }, /<input\b[^>]*class="q-select__focus-target"[^>]*readonly/],
+    [QFile, { accept: 'image/*' }, /<input\b[^>]*type="file"/]
+  ]
+  for (const [component, props, target] of cases) {
+    assert.match(await render(component, props), target)
   }
 })
 
