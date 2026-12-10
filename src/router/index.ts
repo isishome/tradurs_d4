@@ -104,10 +104,14 @@ export default route(function (
   })
 
   Router.afterEach((to, from) => {
+    // Keep the trade list's ad slots mounted while its listings are replaced.
+    const otherPageChanged =
+      to.name !== 'tradeList' && to.query.page !== from.query.page
+
     if (
       from.name &&
       to.name &&
-      (to.name !== from.name || to.query.page !== from.query.page)
+      (to.name !== from.name || otherPageChanged)
     ) {
       const gs = useGlobalStore(store)
       gs.reloadAdKey++
