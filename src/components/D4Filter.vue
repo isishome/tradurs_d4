@@ -147,10 +147,7 @@ const updateBasic = () => {
   })
     .then(() => {})
     .catch(() => {})
-    .then(() => {
-      filter.request++
-      Object.assign(is.filter, filter)
-    })
+    .then(() => update())
 }
 
 const updateBasicDebounce = debounce(() => {
@@ -219,6 +216,9 @@ const beforeShowAttribute = () => {
 const closeAttribute = () => {
   attributeShow.value = false
 }
+watch(() => props.disable, (disabled) => {
+  if (disabled) closeAttribute()
+})
 const applyAttribute = () => {
   attributeShow.value = false
 
