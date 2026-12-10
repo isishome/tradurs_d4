@@ -10,6 +10,7 @@ import { useGlobalStore } from 'src/stores/global-store'
 import { useAccountStore } from 'src/stores/account-store'
 import { useItemStore } from 'stores/item-store'
 import { initMessenger } from 'src/sockets/messenger'
+import { hasKnownPageParams, tradePage } from './public-pages'
 
 const prod = import.meta.env.PROD
 
@@ -48,16 +49,38 @@ export default route(function (
   })
 
   Router.beforeEach(async (to) => {
-    const lang = to.params.lang || 'ko'
+    if (to.name === 'pnf' || to.name === 'ftc') return
 
+    const lang = to.params.lang || 'ko'
     const gs = useGlobalStore(store)
+    const onlyDev = to.matched.some((m) => m.meta.onlyDev)
+    if (
+      !gs.localeOptions.some(option => option.value === lang) ||
+      (onlyDev && prod) || !hasKnownPageParams(to)
+    ) {
+      return {
+        name: 'pnf',
+        params: { catchAll: to.path.slice(1).split('/') },
+        query: to.query,
+        hash: to.hash
+      }
+    }
+
+    const params = { ...to.params, lang: lang === 'en' ? 'en' : null }
+    const query = { ...to.query }
+    if (to.name === 'tradeList' && query.page !== undefined) {
+      const page = tradePage(query)
+      if (page === 1) delete query.page
+      else query.page = String(page)
+    }
+    const normalized = { name: to.name, params, query, hash: to.hash }
+    if (Router.resolve(normalized).fullPath !== to.fullPath) return normalized
+
     const as = useAccountStore(store)
     const is = useItemStore(store)
     as.$api.defaults.headers.common['Accept-Language'] = lang
-    const onlyDev = !!to.matched.some((m) => m.meta.onlyDev)
-    const requireAuth = !!to.matched.some((m) => m.meta.requireAuth)
 
-    if (as.signed === null && !['pnf', 'ftc'].includes(to.name as string)) {
+    if (as.signed === null) {
       const options = import.meta.env.QUASAR_SERVER
         ? {
             headers: {
@@ -75,24 +98,10 @@ export default route(function (
         })
     }
 
-    if (
-      ((to.params.lang?.length === 2 &&
-        !gs.localeOptions
-          .map((lo) => lo.value)
-          .includes(to.params.lang as string)) ||
-        (onlyDev && prod)) &&
-      to.name !== 'pnf'
-    )
-      return { name: 'pnf' }
+    if (to.meta.requireAuth && !as.info.id)
+      return { name: 'tradeList', params: { lang: params.lang } }
 
-    if (requireAuth && !as.info.id)
-      return { name: 'tradeList', params: { lang: to.params.lang ?? null } }
-
-    if (
-      !!as.info.id &&
-      as.messenger === null &&
-      !['pnf', 'ftc'].includes(to.name as string)
-    ) {
+    if (as.info.id && as.messenger === null) {
       try {
         await initMessenger(as, is)
       } catch {

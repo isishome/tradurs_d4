@@ -1,0 +1,188 @@
+import assert from 'node:assert/strict'
+import { readFile } from 'node:fs/promises'
+import test from 'node:test'
+import axios from 'axios'
+import { renderToString } from 'vue/server-renderer'
+import createApp from '../../dist/ssr/server/server-entry.js'
+import { legacyRunewords } from '../../src/data/legacy-runewords.ts'
+import { runeUpgradeRecipes } from '../../src/data/legacy-rune-upgrades.ts'
+import { renderMiddleware } from './.generated/loaders.mjs'
+
+const origin = 'https://d4.tradurs.com'
+const activeItem = {
+  itemId: '1000', name: 'Test Active Item', power: 800, level: 60, quantity: 1,
+  price: { currency: 'gold', currencyValue: '200000', quantity: 1 }
+}
+
+const originalAdapter = axios.defaults.adapter
+const itemQueries = []
+axios.defaults.adapter = async config => {
+  let data
+  switch (config.url) {
+    case '/account/signed':
+      data = config.headers.get('Cookie') === 'signed' ? { id: 'enc-id' } : {}
+      break
+    case '/d4/account/storage':
+      data = { ladder: true, hardcore: false }
+      break
+    case '/account/messages/unread':
+      data = { unread: 0 }
+      break
+    case '/d4/item': {
+      const { itemId } = JSON.parse(config.data)
+      itemQueries.push(itemId)
+      if (itemId === '1002') throw new Error('listing API temporarily unavailable')
+      data = itemId === activeItem.itemId ? [{ ...activeItem }] : []
+      break
+    }
+    case '/d4/item/1000/related':
+      throw new Error('related items unavailable')
+    default:
+      assert.fail(`Unexpected API request ${config.url}`)
+  }
+  return { data, status: 200, statusText: 'OK', headers: {}, config }
+}
+test.after(() => { axios.defaults.adapter = originalAdapter })
+
+let handleRequest
+renderMiddleware({
+  app: { get(_path, handler) { handleRequest = handler } },
+  resolve: { urlPath: path => path },
+  async render({ req, res }) {
+    const callbacks = []
+    const context = {
+      req, res,
+      _meta: { htmlAttrs: '', headTags: '', bodyAttrs: '', bodyTags: '' },
+      onRendered(fn) { callbacks.push(fn) }
+    }
+    const body = await renderToString(await createApp(context), context)
+    for (const fn of callbacks) await fn()
+    return `<html ${context._meta.htmlAttrs}><head>${context._meta.headTags}</head><body>${body}</body></html>`
+  },
+  serve: {}
+})
+
+async function get(url, cookie = '') {
+  const headers = new Map()
+  const response = {
+    statusCode: 200,
+    headers,
+    setHeader(name, value) { headers.set(name.toLowerCase(), value) },
+    getHeader(name) { return headers.get(name.toLowerCase()) },
+    status(code) { this.statusCode = code; return this },
+    send(body) { this.body = body },
+    redirect(code, target) { this.statusCode = code; this.setHeader('Location', target) }
+  }
+  await handleRequest({ url, headers: { cookie, 'user-agent': 'Mozilla/5.0 (iPhone) Mobile' } }, response)
+  return response
+}
+
+function assertCanonical(body, ko, en, language) {
+  const href = language === 'ko' ? ko : en
+  assert.ok(body.includes(`rel="canonical" href="${origin}${href}"`), href)
+  assert.ok(body.includes(`hreflang="ko" href="${origin}${ko}"`), ko)
+  assert.ok(body.includes(`hreflang="en" href="${origin}${en}"`), en)
+}
+
+test('first-page and Korean aliases redirect in one hop and preserve meaningful parameters', async () => {
+  for (const [from, to] of [
+    ['/?page', '/'], ['/?page=1', '/'], ['/ko', '/'],
+    ['/ko/?page=1&source=test', '/?source=test'],
+    ['/ko?page=2', '/?page=2'], ['/en/?page=1', '/en'],
+    ['/ko/knowledge/runewords/rain', '/knowledge/runewords/rain'],
+    ['/ko/item/254055', '/item/254055']
+  ]) {
+    const response = await get(from)
+    assert.equal(response.statusCode, 301, from)
+    assert.equal(response.headers.get('location'), to, from)
+  }
+  const pageTwo = await get('/en?page=2')
+  assert.equal(pageTwo.statusCode, 200)
+  assertCanonical(pageTwo.body, '/?page=2', '/en?page=2', 'en')
+})
+
+test('account pages redirect a guest and respond privately to a signed-in user', async () => {
+  for (const [url, target] of [
+    ['/blocks', '/'], ['/ko/messages', '/'], ['/history', '/'],
+    ['/messages', '/'], ['/en/blocks', '/en']
+  ]) {
+    const response = await get(url)
+    assert.equal(response.statusCode, 302, url)
+    assert.equal(response.headers.get('location'), target, url)
+    assert.equal(response.headers.get('cache-control'), 'private, no-store', url)
+  }
+  const signed = await get('/en/messages', 'signed')
+  assert.equal(signed.statusCode, 200)
+  assert.equal(signed.headers.get('cache-control'), 'private, no-store')
+  assert.match(signed.body, /name="robots" content="noindex"/)
+  assert.doesNotMatch(signed.body, /rel="canonical"/)
+})
+
+test('missing paths and listings return 404, failed listing reads return 503, and valid listings have content', async () => {
+  const initialQueryCount = itemQueries.length
+  for (const url of ['/support/yolk5', '/support/unknown', '/en/wrong-path', '/item/no-id',
+    '/en/knowledge/rune-recipes/unknown', '/knowledge/runewords/unknown']) {
+    const response = await get(url)
+    assert.equal(response.statusCode, 404, url)
+    assert.match(response.body, /name="robots" content="noindex"/, url)
+    assert.doesNotMatch(response.body, /rel="canonical"/, url)
+  }
+  assert.equal(itemQueries.length, initialQueryCount)
+  const missing = await get('/en/item/1001')
+  assert.equal(missing.statusCode, 404)
+  assert.match(missing.body, /<h2[^>]*>Page not found<\/h2>/)
+  assert.doesNotMatch(missing.body, /rel="canonical"/)
+
+  const failed = await get('/en/item/1002')
+  assert.equal(failed.statusCode, 503)
+  assert.match(failed.body, /<h2[^>]*>A problem has occurred with the data server<\/h2>/)
+
+  const active = await get('/en/item/1000')
+  assert.equal(active.statusCode, 200)
+  assert.match(active.body, /<h2[^>]*>Test Active Item<\/h2>/)
+  assert.match(active.body, /800 Item Power/)
+  assertCanonical(active.body, '/item/1000', '/en/item/1000', 'en')
+})
+
+test('help and knowledge pages render public content and link to the intended canonical URLs', async () => {
+  const help = await get('/en/support/greater')
+  assert.equal(help.statusCode, 200)
+  assertCanonical(help.body, '/support', '/en/support', 'en')
+  assert.match(help.body, /id="help-allow"/)
+  assert.match(help.body, /id="help-qna"/)
+  assert.match(help.body, /\/images\/help\/greater\//)
+  assert.doesNotMatch(help.body, /\/images\/help\/allow\//)
+  assert.match(help.body, /AdBlock/)
+
+  const runeword = await get('/knowledge/runewords/rain')
+  assert.equal(runeword.statusCode, 200)
+  assertCanonical(runeword.body, '/knowledge/runewords/rain', '/en/knowledge/runewords/rain', 'ko')
+  assert.match(runeword.body, /<h2[^>]*>비<\/h2>/)
+  assert.match(runeword.body, /href="\/knowledge\/runewords\/edge"/)
+  const recipe = await get('/en/knowledge/rune-recipes/ral-ort')
+  assert.equal(recipe.statusCode, 200)
+  assertCanonical(recipe.body, '/knowledge/rune-recipes/ral-ort', '/en/knowledge/rune-recipes/ral-ort', 'en')
+  assert.match(recipe.body, /<h2[^>]*>Ral → Ort<\/h2>/)
+  assert.match(recipe.body, /Required Materials/)
+  assert.match(recipe.body, /href="\/en\/knowledge\/rune-recipes\/tir-eth"/)
+})
+
+test('deployed sitemap covers canonical knowledge pages and robots covers private routes', async () => {
+  const readPublic = name => readFile(new URL(`../../dist/ssr/client/${name}`, import.meta.url), 'utf8')
+  const [sitemap, robots] = await Promise.all([readPublic('sitemap.xml'), readPublic('robots.txt')])
+  const routes = [
+    '/awards', '/support', '/knowledge/runewords', '/knowledge/rune-recipes',
+    ...legacyRunewords.map(({ key }) => `/knowledge/runewords/${key}`),
+    ...runeUpgradeRecipes.map(({ key }) => `/knowledge/rune-recipes/${key}`)
+  ]
+  const urls = [...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map(match => match[1])
+  assert.deepEqual(urls.sort(), [
+    `${origin}/`, `${origin}/en`,
+    ...routes.flatMap(route => [`${origin}${route}`, `${origin}/en${route}`])
+  ].sort())
+  for (const lang of ['', '/en', '/ko']) {
+    for (const name of ['messages', 'blocks', 'history']) {
+      assert.ok(robots.split(/\r?\n/).includes(`Disallow: ${lang}/${name}`))
+    }
+  }
+})

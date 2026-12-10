@@ -39,7 +39,7 @@ axios.defaults.adapter = async config => {
   return { data, status: 200, statusText: 'OK', headers: {}, config }
 }
 const context = {
-  req: { url: '/ko/item/1', headers: { cookie: '', 'user-agent': 'Mozilla/5.0' } },
+  req: { url: '/item/1', headers: { cookie: '', 'user-agent': 'Mozilla/5.0' } },
   res: { setHeader() {}, getHeader() {} },
   _meta: { htmlAttrs: '', headTags: '', bodyAttrs: '', bodyTags: '' },
   onRendered() {}

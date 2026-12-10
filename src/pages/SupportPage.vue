@@ -5,6 +5,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { resolveMessages } from 'src/i18n/resolve-messages'
 import { helpImageDimensions } from 'src/data/help-image-dimensions'
+import { supportSection } from 'src/router/public-pages'
 
 interface Answer {
   type: string
@@ -19,10 +20,6 @@ interface Support {
   answer: Array<Answer>
 }
 
-const props = defineProps<{
-  section?: string
-}>()
-
 const { getScrollTarget, setVerticalScrollPosition } = scroll
 const route = useRoute()
 const router = useRouter()
@@ -30,7 +27,8 @@ const { t, tm, rt } = useI18n({ useScope: 'global' })
 const support = computed(() =>
   resolveMessages(tm('support'), message => rt(message, { x: '{x}' })) as Support[]
 )
-const section = computed(() => support.value.find(s => s.id === props.section)?.id ?? 'basic')
+const mounted = ref(false)
+const section = computed(() => mounted.value ? supportSection(route) : String(route.params.section || 'basic'))
 const openSections = reactive(new Set([section.value]))
 const visitedSections = reactive(new Set(openSections))
 const contactOpen = ref(true)
@@ -52,9 +50,11 @@ function selectSection(id: string, open: boolean) {
     return
   }
   openSection(id)
-  if (id !== props.section) void router.push({
+  if (route.hash !== `#help-${id}`) void router.push({
     name: 'support',
-    params: { lang: route.params.lang ?? null, section: id },
+    params: { lang: route.params.lang ?? null, section: null },
+    query: route.query,
+    hash: `#help-${id}`,
     state: { noScrollTop: true }
   })
 }
@@ -64,7 +64,9 @@ watch(section, id => {
   else openSection(id)
 }, { flush: 'post' })
 onMounted(() => {
-  if (section.value !== 'basic') scrollToSection(section.value)
+  const initialSection = section.value
+  mounted.value = true
+  if (section.value === initialSection && initialSection !== 'basic') scrollToSection(initialSection)
 })
 </script>
 
@@ -84,7 +86,6 @@ onMounted(() => {
           @after-show="scrollToSection(s.id)"
         >
           <q-item
-            v-if="visitedSections.has(s.id)"
             class="help-answer row justify-center items-center"
             style="background-color: var(--q-cloud)"
           >
@@ -95,13 +96,15 @@ onMounted(() => {
                 class="answer text-center"
                 :class="a.type"
               >
-                <img
-                  v-if="a.type === 'image'"
-                  :src="`/images/help/${s.id}/${a.contents}.webp`"
-                  v-bind="helpImageDimensions[`${s.id}/${a.contents}`]"
-                  loading="lazy"
-                  alt="Tradurs Notice Image"
-                />
+                <template v-if="a.type === 'image'">
+                  <img
+                    v-if="visitedSections.has(s.id)"
+                    :src="`/images/help/${s.id}/${a.contents}.webp`"
+                    v-bind="helpImageDimensions[`${s.id}/${a.contents}`]"
+                    loading="lazy"
+                    alt="Tradurs Notice Image"
+                  />
+                </template>
                 <div
                   v-else-if="a.type === 'text'"
                   class="text-area"

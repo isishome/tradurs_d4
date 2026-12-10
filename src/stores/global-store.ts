@@ -13,7 +13,6 @@ export const useGlobalStore = defineStore('global', {
       { value: 'ko', label: '한국어' },
       { value: 'en', label: 'English' }
     ],
-    itemName: null as string | null,
     offsetTop: 0 as number,
     scrollTop: 0 as number,
     reloadAdKey: 0 as number,

@@ -76,9 +76,9 @@ const isUniqueAffix = (id: number) => is.findAffix(id)?.type === 'unique'
       </div>
       <div class="col detail-heading">
         <div class="row no-wrap items-start justify-between">
-          <div :id="titleId" class="name text-unique">
+          <h2 :id="titleId" class="name text-unique q-ma-none">
             {{ name }}
-          </div>
+          </h2>
           <div v-if="$slots.actions" class="detail-actions">
             <slot name="actions"></slot>
           </div>
@@ -100,6 +100,7 @@ const isUniqueAffix = (id: number) => is.findAffix(id)?.type === 'unique'
         {{ t('runewordKnowledge.base') }}
       </div>
       <q-select
+        v-if="variantOptions.length"
         v-model="selectedFixedItemId"
         class="runeword-variant-select q-mt-sm"
         :options="variantOptions"
@@ -135,7 +136,7 @@ const isUniqueAffix = (id: number) => is.findAffix(id)?.type === 'unique'
         </template>
       </q-select>
       <div class="text-caption text-grey q-mt-sm">
-        {{ t('runewordKnowledge.variantCount', { count: variants.length }) }}
+        {{ t('runewordKnowledge.variantCount', { count: variants.length || definition.fixedItemIds.length }) }}
       </div>
     </q-card-section>
 

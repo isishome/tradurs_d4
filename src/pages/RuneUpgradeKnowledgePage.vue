@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { useQuasar } from 'quasar'
@@ -19,8 +19,10 @@ const { t } = useI18n({ useScope: 'global' })
 const is = useItemStore()
 const query = ref('')
 const mobileDetailOpen = ref(false)
+const mounted = ref(false)
 // A 300px recipe list and its detail panel need more room than the 600px phone breakpoint.
-const isMobile = computed(() => $q.screen.width < 724)
+const isMobile = computed(() => mounted.value && $q.screen.width < 724)
+onMounted(() => { mounted.value = true })
 const legacyRunes = new Set<LegacyRuneCode>(['jah', 'ohm', 'thul', 'vex'])
 
 const runeImageClass = (code: LegacyRuneCode) => ({
@@ -222,7 +224,12 @@ watch(
         </q-list>
       </q-card>
 
-      <q-card v-if="selectedRecipe && !isMobile" flat class="card-item unique detail-card">
+      <q-card
+        v-if="selectedRecipe"
+        flat
+        class="card-item unique detail-card"
+        :class="{ 'detail-mobile-inline': route.params.recipe && !isMobile }"
+      >
         <div class="inner">
           <D4RuneUpgradeKnowledgeDetail :recipe="selectedRecipe" />
         </div>
@@ -392,6 +399,10 @@ watch(
 
   .knowledge-grid {
     grid-template-columns: 1fr;
+  }
+
+  .detail-card:not(.detail-mobile-inline) {
+    display: none;
   }
 
   .recipe-list :deep(.q-item) {

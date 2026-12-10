@@ -13,7 +13,7 @@ const routes: RouteRecordRaw[] = [
       },
       {
         name: 'itemInfo',
-        path: 'item/:itemid',
+        path: 'item/:itemid([1-9]\\d*)',
         component: () => import('pages/ItemPage.vue'),
         props: true
       },
@@ -59,8 +59,7 @@ const routes: RouteRecordRaw[] = [
       {
         name: 'support',
         path: 'support/:section([a-z]{0,})?',
-        component: () => import('pages/SupportPage.vue'),
-        props: true
+        component: () => import('pages/SupportPage.vue')
       },
       // {
       //   name: 'dev',

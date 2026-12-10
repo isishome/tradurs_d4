@@ -1,81 +1,79 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-<url>
-<loc>https://d4.tradurs.com/en</loc>
-</url>
-<url>
-<loc>https://d4.tradurs.com/en/awards</loc>
-</url>
-<url>
-<loc>https://d4.tradurs.com/en/support</loc>
-</url>
-<url>
-<loc>https://d4.tradurs.com/en/support/basic</loc>
-</url>
-<url>
-<loc>https://d4.tradurs.com/en/support/qna</loc>
-</url>
-<url>
-<loc>https://d4.tradurs.com/en/support/join</loc>
-</url>
-<url>
-<loc>https://d4.tradurs.com/en/support/register</loc>
-</url>
-<url>
-<loc>https://d4.tradurs.com/en/support/trade</loc>
-</url>
-<url>
-<loc>https://d4.tradurs.com/en/support/batch</loc>
-</url>
-<url>
-<loc>https://d4.tradurs.com/en/support/greater</loc>
-</url>
-<url>
-<loc>https://d4.tradurs.com/en/support/yolk</loc>
-</url>
-<url>
-<loc>https://d4.tradurs.com/en/support/telegram</loc>
-</url>
-<url>
-<loc>https://d4.tradurs.com/en/support/allow</loc>
-</url>
-<url>
-<loc>https://d4.tradurs.com</loc>
-</url>
-<url>
-<loc>https://d4.tradurs.com/awards</loc>
-</url>
-<url>
-<loc>https://d4.tradurs.com/support</loc>
-</url>
-<url>
-<loc>https://d4.tradurs.com/support/basic</loc>
-</url>
-<url>
-<loc>https://d4.tradurs.com/support/qna</loc>
-</url>
-<url>
-<loc>https://d4.tradurs.com/support/join</loc>
-</url>
-<url>
-<loc>https://d4.tradurs.com/support/register</loc>
-</url>
-<url>
-<loc>https://d4.tradurs.com/support/trade</loc>
-</url>
-<url>
-<loc>https://d4.tradurs.com/support/batch</loc>
-</url>
-<url>
-<loc>https://d4.tradurs.com/support/greater</loc>
-</url>
-<url>
-<loc>https://d4.tradurs.com/support/yolk</loc>
-</url>
-<url>
-<loc>https://d4.tradurs.com/support/telegram</loc>
-</url>
-<url>
-<loc>https://d4.tradurs.com/support/allow</loc>
-</url>
+  <url><loc>https://d4.tradurs.com/</loc></url>
+  <url><loc>https://d4.tradurs.com/awards</loc></url>
+  <url><loc>https://d4.tradurs.com/support</loc></url>
+  <url><loc>https://d4.tradurs.com/knowledge/runewords</loc></url>
+  <url><loc>https://d4.tradurs.com/knowledge/runewords/prudence</loc></url>
+  <url><loc>https://d4.tradurs.com/knowledge/runewords/leaf</loc></url>
+  <url><loc>https://d4.tradurs.com/knowledge/runewords/insight</loc></url>
+  <url><loc>https://d4.tradurs.com/knowledge/runewords/enigma</loc></url>
+  <url><loc>https://d4.tradurs.com/knowledge/runewords/spirit</loc></url>
+  <url><loc>https://d4.tradurs.com/knowledge/runewords/holy-thunder</loc></url>
+  <url><loc>https://d4.tradurs.com/knowledge/runewords/kings-grace</loc></url>
+  <url><loc>https://d4.tradurs.com/knowledge/runewords/phoenix</loc></url>
+  <url><loc>https://d4.tradurs.com/knowledge/runewords/pattern</loc></url>
+  <url><loc>https://d4.tradurs.com/knowledge/runewords/rain</loc></url>
+  <url><loc>https://d4.tradurs.com/knowledge/runewords/call-to-arms</loc></url>
+  <url><loc>https://d4.tradurs.com/knowledge/runewords/edge</loc></url>
+  <url><loc>https://d4.tradurs.com/knowledge/runewords/ancients-pledge</loc></url>
+  <url><loc>https://d4.tradurs.com/knowledge/runewords/strength</loc></url>
+  <url><loc>https://d4.tradurs.com/knowledge/runewords/grief</loc></url>
+  <url><loc>https://d4.tradurs.com/knowledge/runewords/lore</loc></url>
+  <url><loc>https://d4.tradurs.com/knowledge/runewords/infinity</loc></url>
+  <url><loc>https://d4.tradurs.com/knowledge/runewords/stealth</loc></url>
+  <url><loc>https://d4.tradurs.com/knowledge/runewords/zephyr</loc></url>
+  <url><loc>https://d4.tradurs.com/knowledge/rune-recipes</loc></url>
+  <url><loc>https://d4.tradurs.com/knowledge/rune-recipes/tir-eth</loc></url>
+  <url><loc>https://d4.tradurs.com/knowledge/rune-recipes/eth-ith</loc></url>
+  <url><loc>https://d4.tradurs.com/knowledge/rune-recipes/ith-tal</loc></url>
+  <url><loc>https://d4.tradurs.com/knowledge/rune-recipes/tal-ral</loc></url>
+  <url><loc>https://d4.tradurs.com/knowledge/rune-recipes/ral-ort</loc></url>
+  <url><loc>https://d4.tradurs.com/knowledge/rune-recipes/ort-thul</loc></url>
+  <url><loc>https://d4.tradurs.com/knowledge/rune-recipes/thul-amn</loc></url>
+  <url><loc>https://d4.tradurs.com/knowledge/rune-recipes/amn-sol</loc></url>
+  <url><loc>https://d4.tradurs.com/knowledge/rune-recipes/mal-ist</loc></url>
+  <url><loc>https://d4.tradurs.com/knowledge/rune-recipes/ist-vex</loc></url>
+  <url><loc>https://d4.tradurs.com/knowledge/rune-recipes/vex-ohm</loc></url>
+  <url><loc>https://d4.tradurs.com/knowledge/rune-recipes/ohm-lo</loc></url>
+  <url><loc>https://d4.tradurs.com/knowledge/rune-recipes/lo-ber</loc></url>
+  <url><loc>https://d4.tradurs.com/knowledge/rune-recipes/ber-jah</loc></url>
+  <url><loc>https://d4.tradurs.com/en</loc></url>
+  <url><loc>https://d4.tradurs.com/en/awards</loc></url>
+  <url><loc>https://d4.tradurs.com/en/support</loc></url>
+  <url><loc>https://d4.tradurs.com/en/knowledge/runewords</loc></url>
+  <url><loc>https://d4.tradurs.com/en/knowledge/runewords/prudence</loc></url>
+  <url><loc>https://d4.tradurs.com/en/knowledge/runewords/leaf</loc></url>
+  <url><loc>https://d4.tradurs.com/en/knowledge/runewords/insight</loc></url>
+  <url><loc>https://d4.tradurs.com/en/knowledge/runewords/enigma</loc></url>
+  <url><loc>https://d4.tradurs.com/en/knowledge/runewords/spirit</loc></url>
+  <url><loc>https://d4.tradurs.com/en/knowledge/runewords/holy-thunder</loc></url>
+  <url><loc>https://d4.tradurs.com/en/knowledge/runewords/kings-grace</loc></url>
+  <url><loc>https://d4.tradurs.com/en/knowledge/runewords/phoenix</loc></url>
+  <url><loc>https://d4.tradurs.com/en/knowledge/runewords/pattern</loc></url>
+  <url><loc>https://d4.tradurs.com/en/knowledge/runewords/rain</loc></url>
+  <url><loc>https://d4.tradurs.com/en/knowledge/runewords/call-to-arms</loc></url>
+  <url><loc>https://d4.tradurs.com/en/knowledge/runewords/edge</loc></url>
+  <url><loc>https://d4.tradurs.com/en/knowledge/runewords/ancients-pledge</loc></url>
+  <url><loc>https://d4.tradurs.com/en/knowledge/runewords/strength</loc></url>
+  <url><loc>https://d4.tradurs.com/en/knowledge/runewords/grief</loc></url>
+  <url><loc>https://d4.tradurs.com/en/knowledge/runewords/lore</loc></url>
+  <url><loc>https://d4.tradurs.com/en/knowledge/runewords/infinity</loc></url>
+  <url><loc>https://d4.tradurs.com/en/knowledge/runewords/stealth</loc></url>
+  <url><loc>https://d4.tradurs.com/en/knowledge/runewords/zephyr</loc></url>
+  <url><loc>https://d4.tradurs.com/en/knowledge/rune-recipes</loc></url>
+  <url><loc>https://d4.tradurs.com/en/knowledge/rune-recipes/tir-eth</loc></url>
+  <url><loc>https://d4.tradurs.com/en/knowledge/rune-recipes/eth-ith</loc></url>
+  <url><loc>https://d4.tradurs.com/en/knowledge/rune-recipes/ith-tal</loc></url>
+  <url><loc>https://d4.tradurs.com/en/knowledge/rune-recipes/tal-ral</loc></url>
+  <url><loc>https://d4.tradurs.com/en/knowledge/rune-recipes/ral-ort</loc></url>
+  <url><loc>https://d4.tradurs.com/en/knowledge/rune-recipes/ort-thul</loc></url>
+  <url><loc>https://d4.tradurs.com/en/knowledge/rune-recipes/thul-amn</loc></url>
+  <url><loc>https://d4.tradurs.com/en/knowledge/rune-recipes/amn-sol</loc></url>
+  <url><loc>https://d4.tradurs.com/en/knowledge/rune-recipes/mal-ist</loc></url>
+  <url><loc>https://d4.tradurs.com/en/knowledge/rune-recipes/ist-vex</loc></url>
+  <url><loc>https://d4.tradurs.com/en/knowledge/rune-recipes/vex-ohm</loc></url>
+  <url><loc>https://d4.tradurs.com/en/knowledge/rune-recipes/ohm-lo</loc></url>
+  <url><loc>https://d4.tradurs.com/en/knowledge/rune-recipes/lo-ber</loc></url>
+  <url><loc>https://d4.tradurs.com/en/knowledge/rune-recipes/ber-jah</loc></url>
 </urlset>

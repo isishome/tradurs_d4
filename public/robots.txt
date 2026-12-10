@@ -1,11 +1,14 @@
 User-agent: *
 Allow: /ads.txt
 Allow: /sitemap.xml
-Disallow: /messages/
-Disallow: /blocks/
-Disallow: /history/
-Disallow: /en/messages/
-Disallow: /en/blocks/
-Disallow: /en/history/
+Disallow: /messages
+Disallow: /blocks
+Disallow: /history
+Disallow: /en/messages
+Disallow: /en/blocks
+Disallow: /en/history
+Disallow: /ko/messages
+Disallow: /ko/blocks
+Disallow: /ko/history
 
 Sitemap: https://d4.tradurs.com/sitemap.xml

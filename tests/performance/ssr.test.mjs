@@ -58,7 +58,7 @@ test('production SSR outputs the localized trade shell without catalog requests'
     return { data, status: 200, statusText: 'OK', headers: {}, config }
   }
   try {
-    const contexts = [contextFor('/ko'), contextFor('/en'), contextFor('/ko', 'eternal'), contextFor('/ko', '', true), contextFor('/')]
+    const contexts = [contextFor('/'), contextFor('/en'), contextFor('/', 'eternal'), contextFor('/', '', true), contextFor('/')]
     const apps = await Promise.all(contexts.map(context => createApp(context)))
     assert.notEqual(apps[0].config.globalProperties.$api, apps[1].config.globalProperties.$api)
     assert.equal(apps[0].config.globalProperties.$api.defaults.headers.common['Accept-Language'], 'ko')

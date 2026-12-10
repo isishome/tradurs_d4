@@ -3,7 +3,24 @@ import { useAccountStore } from 'stores/account-store'
 import { useItemStore } from 'stores/item-store'
 
 export default {
-  async preFetch({ store, ssrContext, currentRoute }) {
+  async preFetch({ store, ssrContext, currentRoute, redirect }) {
+    if (ssrContext) {
+      const { res } = ssrContext
+      const source = currentRoute.redirectedFrom
+      if (currentRoute.meta.requireAuth || source?.meta.requireAuth) {
+        res.setHeader('Cache-Control', 'private, no-store')
+      }
+      if (currentRoute.name === 'pnf' || currentRoute.name === 'ftc') {
+        res.statusCode = currentRoute.name === 'pnf' ? 404 : 503
+        return
+      }
+      if (source) {
+        const requiresLogin = source.meta.requireAuth && currentRoute.name === 'tradeList'
+        redirect(currentRoute.fullPath, requiresLogin ? 302 : 301)
+        return
+      }
+    }
+
     const as = useAccountStore(store)
     const is = useItemStore(store)
 
@@ -37,6 +54,9 @@ import {
 import { useI18n } from 'vue-i18n'
 import { resolveMessages } from 'src/i18n/resolve-messages'
 import { useGlobalStore } from 'stores/global-store'
+import {
+  knowledgeEntryTitle, pageLocale, publicPageUrls, siteOrigin, supportSection
+} from 'src/router/public-pages'
 import { useAdBlock } from 'src/composables/adblock'
 import BattleTagGuide from 'components/global/BattleTagGuide.vue'
 import ConsentBanner from 'components/global/ConsentBanner.vue'
@@ -55,6 +75,7 @@ const route = useRoute()
 const router = useRouter()
 const gs = useGlobalStore()
 const account = useAccountStore()
+const items = useItemStore()
 const { t, tm, rt, locale } = useI18n({ useScope: 'global' })
 const noticeContents = computed(() => resolveMessages(tm('notice.contents'), rt) as Array<IParagraph>)
 const { check } = useAdBlock()
@@ -68,17 +89,26 @@ $q.dark.set(isDark.value)
 
 const reloadAdKey = computed(() => gs.reloadAdKey)
 
-const lang = (route.params.lang as string) || 'ko'
+const lang = pageLocale(route.path)
 locale.value = lang
 $q.lang.set({ ...$q.lang, isoName: lang })
 
 // about Meta
-const pageName = computed(() =>
-  route.name
-    ? `${t(`page.${route.name as string}`, 0, { locale: lang })} - `
-    : ''
-)
-const itemName = computed(() => (gs.itemName ? `${gs.itemName} - ` : ''))
+const detail = computed(() => route.name === 'itemInfo'
+  ? items.detailItem.find(item => item.itemId === route.params.itemid && !item.loading)
+  : undefined)
+const pageName = computed(() => {
+  const name = items.detailError && route.name === 'itemInfo'
+    ? items.detailError === 'missing' ? 'pnf' : 'ftc'
+    : route.name
+  return name ? `${t(`page.${String(name)}`, 0, { locale: lang })} - ` : ''
+})
+const itemName = computed(() => {
+  const name = detail.value?.name || knowledgeEntryTitle(route, lang)
+  return name ? `${name} - ` : ''
+})
+const pageUrls = computed(() => route.name === 'itemInfo' && !detail.value
+  ? undefined : publicPageUrls(route))
 const titleReactive = computed(() =>
   t(
     'seo.title',
@@ -86,13 +116,25 @@ const titleReactive = computed(() =>
     { locale: lang }
   )
 )
-const descReactive = computed(() => t('seo.desc', 0, { locale: lang }))
+const descReactive = computed(() => {
+  if (route.name === 'knowledgeRuneword') return t('runewordKnowledge.description')
+  if (route.name === 'knowledgeRuneRecipe') return t('runeUpgradeKnowledge.description')
+  return t('seo.desc', 0, { locale: lang })
+})
 const keywordsReactive = computed(() => t('seo.keywords', 0, { locale: lang }))
 
 useMeta(() => {
+  const urls = pageUrls.value
+  const canonical = urls?.[lang]
   return {
     title: titleReactive.value,
+    link: urls ? {
+      canonical: { rel: 'canonical', href: urls[lang] },
+      alternateKo: { rel: 'alternate', hreflang: 'ko', href: urls.ko },
+      alternateEn: { rel: 'alternate', hreflang: 'en', href: urls.en }
+    } : {},
     meta: {
+      ...(!urls && { robots: { name: 'robots', content: 'noindex' } }),
       description: { name: 'description', content: descReactive.value },
       keywords: { name: 'keywords', content: keywordsReactive.value },
       equiv: {
@@ -104,7 +146,7 @@ useMeta(() => {
         property: 'og:description',
         content: descReactive.value
       },
-      ogUrl: { property: 'og:url', content: 'https://d4.tradurs.com' },
+      ogUrl: { property: 'og:url', content: canonical ?? siteOrigin },
       ogType: { property: 'og:type', content: 'website' },
       ogImage: {
         property: 'og:image',
@@ -116,7 +158,7 @@ useMeta(() => {
         name: 'twitter:description',
         content: descReactive.value
       },
-      twitterUrl: { name: 'twitter:url', content: 'https://d4.tradurs.com' },
+      twitterUrl: { name: 'twitter:url', content: canonical ?? siteOrigin },
       twitterImage: {
         name: 'twitter:image',
         content: 'https://d4.tradurs.com/images/og.png'
@@ -142,7 +184,7 @@ const close = () => {
 
 const canShowAdNotice = computed(() =>
   initialNoticesDone.value && !account.battleTagGuide && !guideVisible.value &&
-  !(route.name === 'support' && route.params.section === 'allow')
+  !(route.name === 'support' && supportSection(route) === 'allow')
 )
 watch([canShowAdNotice, reloadAdKey], ([canShow], _, onCleanup) => {
   if (canShow) {
@@ -157,7 +199,8 @@ watch([canShowAdNotice, reloadAdKey], ([canShow], _, onCleanup) => {
           handler: () => {
             router.push({
               name: 'support',
-              params: { lang: route.params.lang ?? null, section: 'allow' }
+              params: { lang: route.params.lang ?? null, section: null },
+              hash: '#help-allow'
             })
           }
         }

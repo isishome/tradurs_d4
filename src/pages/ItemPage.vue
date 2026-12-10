@@ -1,5 +1,4 @@
 <script lang="ts">
-import { useGlobalStore } from 'src/stores/global-store'
 import {
   useItemStore,
   type OfferInfo,
@@ -10,10 +9,10 @@ import { Item, IPrice } from 'src/types/item'
 export default {
   async preFetch({ store, currentRoute, ssrContext }) {
     const is = useItemStore(store)
-    const gs = useGlobalStore(store)
     const request = ++is.detailRequest
 
     is.clearSocket()
+    is.detailError = null
 
     const tempItem = new Item()
     tempItem.quality = 'normal'
@@ -40,11 +39,12 @@ export default {
 
         if (result.length === 0) {
           is.detailItem.splice(0, 1)
+          is.detailError = 'missing'
+          if (ssrContext) ssrContext.res.statusCode = 404
           return
         }
 
         result[0].expanded = true
-        gs.itemName = result[0].name
         is.detailItem.splice(0, 1, result[0])
 
         try {
@@ -61,6 +61,8 @@ export default {
       .catch(() => {
         if (request === is.detailRequest) {
           is.detailItem.splice(0, 1)
+          is.detailError = 'unavailable'
+          if (ssrContext) ssrContext.res.statusCode = 503
           is.relatedItems = { sellerItems: [], similarItems: [] }
         }
       })
@@ -78,7 +80,9 @@ import { useAccountStore } from 'stores/account-store'
 import D4Items from 'components/D4Items.vue'
 import D4Filter from 'components/D4Filter.vue'
 import D4ItemSlider from 'components/item/D4ItemSlider.vue'
+import TradePlaceholder from 'components/global/TradePlaceholder.vue'
 import { formatGoldCompact } from 'src/utils/price'
+import { useGlobalStore } from 'src/stores/global-store'
 
 const props = defineProps<{
   itemid: string
@@ -93,6 +97,7 @@ const $q = useQuasar()
 const is = useItemStore()
 const gs = useGlobalStore()
 const as = useAccountStore()
+const detail = computed(() => is.detailItem.find(item => item.itemId === props.itemid && !item.loading))
 
 // loading variable
 const completeInfo = ref(false)
@@ -266,6 +271,7 @@ const getItem = () => {
   is.clearSocket()
   clearRelatedItems()
   relatedLoading.value = true
+  is.detailError = null
 
   const tempItem = new Item()
   tempItem.quality = 'normal'
@@ -290,12 +296,14 @@ const getItem = () => {
         })
       } else {
         is.detailItem.splice(0, 1)
+        is.detailError = 'missing'
         relatedLoading.value = false
       }
     })
     .catch(() => {
       if (request === is.detailRequest) {
         is.detailItem.splice(0, 1)
+        is.detailError = 'unavailable'
         clearRelatedItems()
         relatedLoading.value = false
       }
@@ -305,10 +313,7 @@ const getItem = () => {
 
       disable.value = false
 
-      if (history.state.offers) {
-        itemsRef.value?.openOffers(props.itemid)
-        history.state.offers = false
-      }
+      openRequestedOffers()
     })
 }
 
@@ -498,12 +503,15 @@ watch(complete, (val: { itemName: string; itemId: string } | null) => {
     )
 })
 
-onMounted(() => {
-  if (history.state.offers) {
-    itemsRef.value?.openOffers(props.itemid)
+function openRequestedOffers() {
+  if (itemsRef.value && detail.value && history.state?.offers) {
+    itemsRef.value.openOffers(props.itemid)
     history.state.offers = false
   }
+}
 
+watch(itemsRef, openRequestedOffers, { flush: 'post' })
+onMounted(() => {
   setTimeout(() => {
     completeInfo.value = true
   }, 100)
@@ -513,7 +521,7 @@ onUnmounted(() => {
   is.detailRequest++
   detailController?.abort()
   detailController = null
-  gs.itemName = null
+  is.detailError = null
   is.detailItem.splice(0, is.detailItem.length)
   clearRelatedItems()
 })
@@ -522,7 +530,16 @@ onUnmounted(() => {
 <template>
   <div>
     <div class="top-space"></div>
-    <div class="row justify-center items-center">
+    <div v-if="is.detailError || gs.catalogFailed" class="column items-center q-gutter-y-md q-pa-xl">
+      <h2 class="text-h6 q-ma-none">
+        {{ t(is.detailError === 'missing' ? 'page.pnf' : 'page.ftc') }}
+      </h2>
+      <D4Btn
+        :label="t('notFound.gotoMain')"
+        :to="{ name: 'tradeList', params: { lang: route.params.lang ?? null } }"
+      />
+    </div>
+    <div v-else-if="gs.catalogReady" class="row justify-center items-center">
       <D4Items
         ref="itemsRef"
         :items="is.detailItem"
@@ -536,11 +553,25 @@ onUnmounted(() => {
         @favorite="favorite"
       />
     </div>
+    <q-card v-else-if="detail" flat bordered class="item-summary q-pa-lg">
+      <h2 class="text-h6 text-primary q-ma-none">{{ detail.name || t('item.unknown') }}</h2>
+      <div v-if="detail.power || detail.level || detail.quantity > 1" class="row q-gutter-x-md q-mt-sm text-body2">
+        <span v-if="detail.power">{{ t('item.power', { p: detail.power }) }}</span>
+        <span v-if="detail.level">{{ t('item.level') }} {{ detail.level }}</span>
+        <span v-if="detail.quantity > 1">{{ t('price.quantity') }} {{ detail.quantity }}</span>
+      </div>
+      <div v-if="detail.price?.currency === 'gold' && detail.price.currencyValue" class="q-mt-sm text-body2">
+        {{ formatGoldCompact(detail.price.currencyValue, locale) }} {{ t('item.gold') }}
+      </div>
+    </q-card>
+    <TradePlaceholder v-else />
     <div
       v-if="
-        relatedLoading ||
-        is.relatedItems.sellerItems.length > 0 ||
-        is.relatedItems.similarItems.length > 0
+        gs.catalogReady && !is.detailError && (
+          relatedLoading ||
+          is.relatedItems.sellerItems.length > 0 ||
+          is.relatedItems.similarItems.length > 0
+        )
       "
       class="related-panel"
     >
@@ -563,7 +594,7 @@ onUnmounted(() => {
     </div>
     <div class="q-py-lg"></div>
     <D4Btn
-      v-if="completeInfo"
+      v-if="completeInfo && !is.detailError && !gs.catalogFailed"
       round
       :to="{ name: 'tradeList', params: { lang: route.params.lang ?? null } }"
       class="sticky-btn"
@@ -582,6 +613,11 @@ onUnmounted(() => {
 </template>
 
 <style scoped>
+.item-summary {
+  background-color: var(--q-cloud);
+  overflow-wrap: anywhere;
+}
+
 .sticky-btn {
   position: sticky;
   bottom: 8%;

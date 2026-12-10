@@ -41,6 +41,10 @@ const reloadAdKey = computed(() => gs.reloadAdKey)
 const loading = computed(() => gs.loading)
 const filterLoading = computed(() => is.filter.loading)
 const searchName = computed(() => t('item.name'))
+const renderPublicContent = computed(() =>
+  route.name === 'support' || route.name === 'knowledgeRuneword' ||
+  route.name === 'knowledgeRuneRecipe'
+)
 const leftDrawerOpen = ref<boolean>(false)
 const rightDrawerOpen = ref<boolean>(false)
 const signed = computed<boolean | null>(() => as.signed)
@@ -109,17 +113,14 @@ const sign = () => {
 }
 
 const setLang = (lang: string) => {
-  const url = route.fullPath
-    .replace(
-      new RegExp(
-        `^\/(${gs.localeOptions.map((lo) => lo.value).join('|')})`,
-        'i'
-      ),
-      ''
-    )
-    .replace(/\/$/, '')
+  const target = router.resolve({
+    name: route.name,
+    params: { ...route.params, lang: lang === 'en' ? 'en' : null },
+    query: route.query,
+    hash: route.hash
+  })
   gs.loading = true
-  document.location.replace(`/${lang}${url}`)
+  document.location.replace(target.href)
 }
 
 const setDark = () => {
@@ -144,13 +145,18 @@ const clear = () => {
 }
 
 const main = () => {
+  const previousRequest = is.filter.request
   clear()
   d4Filter.value?.clearFilter()
   is.sort = 'date_desc'
+  const onFirstPage = route.name === 'tradeList' && !route.query.page
+  if (onFirstPage && is.filter.request === previousRequest) is.filter.request++
   router.push({
     name: 'tradeList',
     params: { lang: route.params.lang ?? null },
-    query: { page: (route.query.page as string) === '1' ? undefined : 1 }
+    force: true,
+    replace: onFirstPage,
+    state: { scrollTop: true }
   })
 }
 
@@ -1112,7 +1118,8 @@ watch(
                   :key="`top-${reloadAdKey}`"
                 />
               </div>
-              <RouterView v-if="route.name === 'support'" />
+              <RouterView v-if="route.name === 'itemInfo'" :filter="d4Filter" />
+              <RouterView v-else-if="renderPublicContent" />
               <q-no-ssr v-else>
                 <div v-if="gs.catalogFailed" class="q-pa-xl text-center" role="alert">
                   {{ t('page.ftc') }}

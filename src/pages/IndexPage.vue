@@ -86,7 +86,6 @@ const reload = () => {
     router.push({
       name: 'tradeList',
       params: { lang: route.params.lang ?? null },
-      query: { page: 1 },
       state: { scrollTop: true }
     })
 }
@@ -350,10 +349,11 @@ const parseOfferPrice = (priceStr?: string) => {
 }
 
 const move = (val: number) => {
+  const nextPage = page.value + val
   router.push({
     name: 'tradeList',
     params: { lang: route.params.lang ?? null },
-    query: { page: page.value + val }
+    query: nextPage > 1 ? { page: nextPage } : {}
   })
 }
 

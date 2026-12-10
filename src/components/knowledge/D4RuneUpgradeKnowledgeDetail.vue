@@ -75,9 +75,9 @@ const runeImageClass = (code: LegacyRuneCode) => ({
       </div>
       <div class="col detail-heading">
         <div class="row no-wrap items-start justify-between">
-          <div :id="titleId" class="name text-unique">
+          <h2 :id="titleId" class="name text-unique q-ma-none">
             {{ inputName }} → {{ outputName }}
-          </div>
+          </h2>
           <div v-if="$slots.actions" class="detail-actions">
             <slot name="actions"></slot>
           </div>

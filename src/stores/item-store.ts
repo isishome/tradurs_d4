@@ -350,6 +350,7 @@ export const useItemStore = defineStore('item', {
       fixed: false
     } as IFilter,
     detailItem: [] as Array<Item>,
+    detailError: null as 'missing' | 'unavailable' | null,
     detailRequest: 0,
     relatedItems: {
       sellerItems: [],

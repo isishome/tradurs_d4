@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { useQuasar } from 'quasar'
@@ -20,7 +20,9 @@ const is = useItemStore()
 const query = ref('')
 const selectedFixedItemId = ref<number>()
 const mobileDetailOpen = ref(false)
-const isMobile = computed(() => $q.screen.lt.sm)
+const mounted = ref(false)
+const isMobile = computed(() => mounted.value && $q.screen.lt.sm)
+onMounted(() => { mounted.value = true })
 
 const localeKey = computed<'ko' | 'en'>(() =>
   locale.value.toLowerCase().startsWith('ko') ? 'ko' : 'en'
@@ -250,9 +252,10 @@ watch(
       </q-card>
 
       <q-card
-        v-if="selectedDefinition && !isMobile"
+        v-if="selectedDefinition"
         flat
         class="card-item unique detail-card"
+        :class="{ 'detail-mobile-inline': route.params.runeword && !isMobile }"
       >
         <div class="inner">
           <D4RunewordKnowledgeDetail
@@ -395,6 +398,10 @@ watch(
 
   .knowledge-grid {
     grid-template-columns: 1fr;
+  }
+
+  .detail-card:not(.detail-mobile-inline) {
+    display: none;
   }
 
   .runeword-list :deep(.q-item) {
