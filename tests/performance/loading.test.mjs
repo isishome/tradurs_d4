@@ -52,6 +52,21 @@ test('catalog failure does not mark a partial catalog ready or retry in flight',
   assert.equal(calls, 7)
 })
 
+test('a listing with an empty raw name resolves to the loaded language dictionary', async () => {
+  const listing = {
+    name: '', itemType: 'consumables', itemTypeValue1: 'summoning', itemTypeValue2: 'test-material'
+  }
+  for (const [lang, label] of [['ko', '테스트 소환 재료'], ['en', 'Test Summoning Material']]) {
+    const { global, items } = setup({ async get(url) {
+      return { data: url.endsWith('/base') ? { summonings: [{ value: 'test-material', label }] } : [] }
+    } })
+    const findName = items.findItemName
+    assert.equal(findName(listing), undefined)
+    await global.loadCatalog(lang)
+    assert.equal(findName(listing), label)
+  }
+})
+
 test('catalog gates listing display while a pending recommendation does not', async () => {
   const catalog = deferred(), reward = deferred()
   let committed = false

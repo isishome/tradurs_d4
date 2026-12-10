@@ -13,6 +13,12 @@ const activeItem = {
   itemId: '1000', name: 'Test Active Item', power: 800, level: 60, quantity: 1,
   price: { currency: 'gold', currencyValue: '200000', quantity: 1 }
 }
+const catalogItem = {
+  itemId: '1003', name: '', itemType: 'consumables', itemTypeValue1: 'summoning',
+  itemTypeValue2: 'test-material', quantity: 3,
+  price: { currency: 'gold', currencyValue: '200000', quantity: 1 }
+}
+const listings = new Map([activeItem, catalogItem].map(item => [item.itemId, item]))
 
 const originalAdapter = axios.defaults.adapter
 const itemQueries = []
@@ -30,13 +36,16 @@ axios.defaults.adapter = async config => {
       break
     case '/d4/item': {
       const { itemId } = JSON.parse(config.data)
-      itemQueries.push(itemId)
+      itemQueries.push({ itemId, language: config.headers.get('Accept-Language') })
       if (itemId === '1002') throw new Error('listing API temporarily unavailable')
-      data = itemId === activeItem.itemId ? [{ ...activeItem }] : []
+      data = listings.has(itemId) ? [{ ...listings.get(itemId) }] : []
       break
     }
     case '/d4/item/1000/related':
       throw new Error('related items unavailable')
+    case '/d4/item/1003/related':
+      data = { sellerItems: [], similarItems: [] }
+      break
     default:
       assert.fail(`Unexpected API request ${config.url}`)
   }
@@ -118,7 +127,7 @@ test('account pages redirect a guest and respond privately to a signed-in user',
   assert.doesNotMatch(signed.body, /rel="canonical"/)
 })
 
-test('missing paths and listings return 404, failed listing reads return 503, and valid listings have content', async () => {
+test('missing paths and listings return 404 and failed listing reads return 503', async () => {
   const initialQueryCount = itemQueries.length
   for (const url of ['/support/yolk5', '/support/unknown', '/en/wrong-path', '/item/no-id',
     '/en/knowledge/rune-recipes/unknown', '/knowledge/runewords/unknown']) {
@@ -128,20 +137,43 @@ test('missing paths and listings return 404, failed listing reads return 503, an
     assert.doesNotMatch(response.body, /rel="canonical"/, url)
   }
   assert.equal(itemQueries.length, initialQueryCount)
-  const missing = await get('/en/item/1001')
-  assert.equal(missing.statusCode, 404)
-  assert.match(missing.body, /<h2[^>]*>Page not found<\/h2>/)
-  assert.doesNotMatch(missing.body, /rel="canonical"/)
+  for (const [prefix, itemId, status, heading] of [
+    ['', '1001', 404, '페이지를 찾을 수 없습니다'],
+    ['/en', '1001', 404, 'Page not found'],
+    ['', '1002', 503, '데이터 서버에 문제가 발생했습니다'],
+    ['/en', '1002', 503, 'A problem has occurred with the data server']
+  ]) {
+    const url = `${prefix}/item/${itemId}`
+    const response = await get(url)
+    assert.equal(response.statusCode, status, url)
+    assert.match(response.body, new RegExp(`<h2[^>]*>${heading}</h2>`), url)
+    assert.match(response.body, /name="robots" content="noindex"/, url)
+    assert.doesNotMatch(response.body, /rel="canonical"|item-summary/, url)
+  }
+})
 
-  const failed = await get('/en/item/1002')
-  assert.equal(failed.statusCode, 503)
-  assert.match(failed.body, /<h2[^>]*>A problem has occurred with the data server<\/h2>/)
+test('valid listings render localized initial HTML while the catalog loads in the browser', async () => {
+  for (const [lang, prefix, heading, power, level, quantity, gold] of [
+    ['ko', '', '아이템 정보', '아이템 위력 800', '요구 레벨 60', '수량 3', '20만 금화'],
+    ['en', '/en', 'Item Information', '800 Item Power', 'Requires Level 60', 'Quantity 3', '200K Gold']
+  ]) {
+    const named = await get(`${prefix}/item/1000`)
+    assert.equal(named.statusCode, 200)
+    assert.deepEqual(itemQueries.at(-1), { itemId: '1000', language: lang })
+    assert.match(named.body, /<h2[^>]*>Test Active Item<\/h2>/)
+    assert.match(named.body, /<title>Test Active Item - /)
+    for (const text of [power, level, gold]) assert.ok(named.body.includes(text), text)
+    assertCanonical(named.body, '/item/1000', '/en/item/1000', lang)
 
-  const active = await get('/en/item/1000')
-  assert.equal(active.statusCode, 200)
-  assert.match(active.body, /<h2[^>]*>Test Active Item<\/h2>/)
-  assert.match(active.body, /800 Item Power/)
-  assertCanonical(active.body, '/item/1000', '/en/item/1000', 'en')
+    const catalog = await get(`${prefix}/item/1003`)
+    assert.equal(catalog.statusCode, 200)
+    assert.deepEqual(itemQueries.at(-1), { itemId: '1003', language: lang })
+    assert.match(catalog.body, new RegExp(`<h2[^>]*>${heading}</h2>`))
+    assert.match(catalog.body, new RegExp(`<title>${heading} - `))
+    for (const text of [quantity, gold]) assert.ok(catalog.body.includes(text), text)
+    assert.doesNotMatch(catalog.body, /알 수 없는 아이템|Unknown Item/)
+    assertCanonical(catalog.body, '/item/1003', '/en/item/1003', lang)
+  }
 })
 
 test('help and knowledge pages render public content and link to the intended canonical URLs', async () => {

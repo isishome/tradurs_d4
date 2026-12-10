@@ -104,7 +104,9 @@ const pageName = computed(() => {
   return name ? `${t(`page.${String(name)}`, 0, { locale: lang })} - ` : ''
 })
 const itemName = computed(() => {
-  const name = detail.value?.name || knowledgeEntryTitle(route, lang)
+  const item = detail.value
+  const detailName = item && gs.catalogReady ? items.findItemName(item) : item?.name?.trim()
+  const name = detailName || knowledgeEntryTitle(route, lang)
   return name ? `${name} - ` : ''
 })
 const pageUrls = computed(() => route.name === 'itemInfo' && !detail.value

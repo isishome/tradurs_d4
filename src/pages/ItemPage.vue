@@ -554,7 +554,7 @@ onUnmounted(() => {
       />
     </div>
     <q-card v-else-if="detail" flat bordered class="item-summary q-pa-lg">
-      <h2 class="text-h6 text-primary q-ma-none">{{ detail.name || t('item.unknown') }}</h2>
+      <h2 class="text-h6 text-primary q-ma-none">{{ detail.name?.trim() || t('page.itemInfo') }}</h2>
       <div v-if="detail.power || detail.level || detail.quantity > 1" class="row q-gutter-x-md q-mt-sm text-body2">
         <span v-if="detail.power">{{ t('item.power', { p: detail.power }) }}</span>
         <span v-if="detail.level">{{ t('item.level') }} {{ detail.level }}</span>

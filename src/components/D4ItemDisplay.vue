@@ -60,10 +60,9 @@ const {
   findType,
   filterTypes,
   filterMaterials,
-  findRunewordSet,
   filterRunewordSetRunes,
-  findAspect,
-  filterFixedItems,
+  findFixedItem,
+  findItemName,
   findSetGroup,
   filter
 } = itemStore
@@ -101,17 +100,8 @@ const remainSeconds = computed(() =>
 const remainColor = computed(() =>
   remainDate.value < hour ? `text-red-6` : ''
 )
-const fixedItem = computed(() =>
-  filterFixedItems(props.data.quality, props.data.itemTypeValue1).find(
-    (fi) => fi.value === props.data.fixedItemId
-  )
-)
+const fixedItem = computed(() => findFixedItem(props.data))
 const runeword = computed(() => findLegacyRuneword(props.data.fixedItemId))
-const runewordSet = computed(() =>
-  props.data.itemTypeValue1 === 'runewordset'
-    ? findRunewordSet(props.data.itemTypeValue2)
-    : undefined
-)
 const runewordSetRunes = computed(() =>
   props.data.itemTypeValue1 === 'runewordset'
     ? filterRunewordSetRunes(props.data.itemTypeValue2)
@@ -170,31 +160,7 @@ const showLevel = computed(() => {
   }
   return props.data.itemTypeValue1 !== 'runewordset'
 })
-const itemName = computed(
-  () =>
-    ((props.data.itemType === 'rune'
-      ? `${findRune(props.data.itemTypeValue2)?.label} ${
-          findType('rune')?.label
-        }`
-      : props.data.itemType === 'aspect'
-        ? findAspect(Number(props.data.itemTypeValue2))?.aspectName
-        : !!props.data.fixedItemId && fixedItem.value
-          ? fixedItem.value.label
-          : qualifiable.value
-            ? props.data.name
-            : props.data.itemTypeValue1 === 'gem'
-              ? itemStore.gems.find((g) => g.value === props.data.itemTypeValue2)?.label
-              : props.data.itemTypeValue1 === 'elixir'
-                ? itemStore.elixirs.find((e) => e.value === props.data.itemTypeValue2)
-                    ?.label
-                : props.data.itemTypeValue1 === 'summoning'
-                  ? itemStore.summonings.find(
-                      (s) => s.value === props.data.itemTypeValue2
-                    )?.label
-                  : props.data.itemTypeValue1 === 'runewordset'
-                    ? runewordSet.value?.label
-                  : undefined) ?? t('item.unknown')) as string
-)
+const itemName = computed(() => findItemName(props.data) ?? t('item.unknown'))
 const isList = computed(() => route.name === 'tradeList')
 const canNavigate = computed(() => props.navigable || isList.value)
 const goItemDetail = () => {

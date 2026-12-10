@@ -582,6 +582,45 @@ export const useItemStore = defineStore('item', {
               fi.equipmentClass === equipmentClass
           )
     },
+    findFixedItem: (state) => {
+      return ({ fixedItemId, quality, itemTypeValue1 }: Item): FixedItem | undefined =>
+        state.fixedItems.data.find(item =>
+          item.value === fixedItemId && item.quality === quality &&
+          (itemTypeValue1 === undefined || item.equipmentClass === itemTypeValue1)
+        )
+    },
+    findItemName(): (item: Item) => string | undefined {
+      return (item) => {
+        const { itemType, itemTypeValue1, itemTypeValue2 } = item
+        const rawName = item.name?.trim() || undefined
+        if (itemType === 'rune') {
+          const rune = this.findRune(itemTypeValue2)?.label
+          const type = this.findType('rune')?.label
+          return rune && type ? `${rune} ${type}` : rune || rawName
+        }
+        if (itemType === 'aspect') {
+          return this.findAspect(Number(itemTypeValue2))?.aspectName || rawName
+        }
+        const fixedName = item.fixedItemId && this.findFixedItem(item)?.label
+        if (fixedName) return fixedName
+
+        const type = itemType || this.filterTypes()[0]?.value
+        if (type === 'inventory' && itemTypeValue1 === 'gem') {
+          return this.findGem(itemTypeValue2)?.label || rawName
+        }
+        if (type === 'consumables') {
+          switch (itemTypeValue1) {
+            case 'elixir':
+              return this.elixirs.find(elixir => elixir.value === itemTypeValue2)?.label || rawName
+            case 'summoning':
+              return this.findSummoning(itemTypeValue2)?.label || rawName
+            case 'runewordset':
+              return this.findRunewordSet(itemTypeValue2)?.label || rawName
+          }
+        }
+        return rawName
+      }
+    },
     findSetGroup(): (groupId: number) => SetGroup | undefined {
       return (groupId) => this.setGroupsById.get(groupId)
     },
