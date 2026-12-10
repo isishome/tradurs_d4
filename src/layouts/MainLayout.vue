@@ -12,6 +12,7 @@ import { checkName, scrollPosDirect } from 'src/common'
 import type D4FilterComponent from 'components/D4Filter.vue'
 const D4Filter = defineAsyncComponent(() => import('components/D4Filter.vue'))
 import D4User from 'components/D4User.vue'
+import D4DisabledControlHint from 'components/UI/D4DisabledControlHint.vue'
 import Adsense from 'components/global/Adsense.vue'
 import UsefulLinks from 'src/components/global/UsefulLinks.vue'
 import TradePlaceholder from 'src/components/global/TradePlaceholder.vue'
@@ -41,6 +42,7 @@ const reloadAdKey = computed(() => gs.reloadAdKey)
 const loading = computed(() => gs.loading)
 const filterLoading = computed(() => is.filter.loading)
 const searchName = computed(() => t('item.name'))
+const isTradeList = computed(() => route.name === 'tradeList')
 const leftDrawerOpen = ref<boolean>(false)
 const rightDrawerOpen = ref<boolean>(false)
 const signed = computed<boolean | null>(() => as.signed)
@@ -128,14 +130,40 @@ const setDark = () => {
 }
 
 const _name = ref<string>('')
-const search = () => {
-  if (!!!_name.value || checkName(_name.value)) {
-    const filter = is.filter
-    filter.name = _name.value
-    filter.request++
+let pendingSearch: { name: string; path: string } | undefined
+const search = async (event: KeyboardEvent) => {
+  if (event.isComposing || event.keyCode === 229 || event.repeat) return
+
+  const name = _name.value
+  if (name && !checkName(name)) return
+
+  if (isTradeList.value) {
+    is.filter.name = name
+    is.filter.request++
+    return
   }
+
+  if (!name.trim()) return
+
+  const destination = { name: 'tradeList', params: { lang: route.params.lang ?? null } }
+  const request = { name, path: router.resolve(destination).fullPath }
+  pendingSearch = request
+  await router.push(destination).catch(() => {})
+  if (pendingSearch === request) pendingSearch = undefined
 }
+
+watch(
+  () => route.fullPath,
+  (path) => {
+    // The list reads the filter as soon as it mounts.
+    if (pendingSearch?.path === path) is.filter.name = pendingSearch.name
+    pendingSearch = undefined
+  },
+  { flush: 'sync' }
+)
+
 const clear = () => {
+  pendingSearch = undefined
   _name.value = ''
   if (is.filter.name !== '') {
     is.filter.name = _name.value
@@ -216,15 +244,23 @@ watch(
       style="overflow-x: hidden"
       @before-show="beforeShow"
     >
-      <q-no-ssr>
-        <D4Filter
-          v-if="gs.catalogReady"
-          ref="d4Filter"
-          :disable="route.name !== 'tradeList'"
-          class="q-pa-lg"
-          style="width: 300px"
+      <div class="relative-position" style="width: 300px">
+        <q-no-ssr>
+          <D4Filter
+            v-if="gs.catalogReady"
+            ref="d4Filter"
+            :disable="!isTradeList"
+            :inert="!isTradeList"
+            class="q-pa-lg"
+          />
+        </q-no-ssr>
+        <D4DisabledControlHint
+          v-if="!isTradeList"
+          :label="t('tradeGuidance.filterLabel')"
+          :message="t('tradeGuidance.filters')"
+          panel
         />
-      </q-no-ssr>
+      </div>
     </q-drawer>
     <q-drawer
       show-if-above
@@ -634,22 +670,30 @@ watch(
               </span>
             </q-btn>
           </h1>
-          <q-btn
-            class="header-narrow"
-            flat
-            round
-            aria-label="Tradurs Filter Button"
-            :ripple="!$q.dark.isActive"
-            @click="leftDrawerOpen = !leftDrawerOpen"
-          >
-            <img
-              src="/images/icons/filter.svg"
-              class="icon"
-              width="24"
-              height="24"
-              alt="Tradurs Filter Icon"
+          <div class="header-narrow relative-position">
+            <q-btn
+              flat
+              round
+              :disable="!isTradeList"
+              :aria-label="t('tradeGuidance.openFilters')"
+              :aria-expanded="leftDrawerOpen"
+              :ripple="!$q.dark.isActive"
+              @click="leftDrawerOpen = !leftDrawerOpen"
+            >
+              <img
+                src="/images/icons/filter.svg"
+                class="icon"
+                width="24"
+                height="24"
+                alt=""
+              />
+            </q-btn>
+            <D4DisabledControlHint
+              v-if="!isTradeList"
+              :label="t('tradeGuidance.filterLabel')"
+              :message="t('tradeGuidance.filters')"
             />
-          </q-btn>
+          </div>
         </div>
         <div
           class="col row items-center header-center"
@@ -695,11 +739,10 @@ watch(
               class="col"
               v-model="_name"
               :label="searchName"
-              :disable="
-                filterLoading || !['tradeList'].includes(route.name as string)
-              "
+              :disable="isTradeList && filterLoading"
               :rules="[(val: string) => !!!val || checkName(val) || '']"
-              @keyup.enter="search()"
+              enterkeyhint="search"
+              @keydown.enter="search"
             >
               <template #append>
                 <div style="width: 24px">
@@ -711,7 +754,7 @@ watch(
                     size="xs"
                     :ripple="false"
                     class="no-hover"
-                    :disable="filterLoading"
+                    :disable="isTradeList && filterLoading"
                     @click="clear"
                   >
                     <q-icon

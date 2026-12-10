@@ -32,7 +32,7 @@ test('initial CSS reserves drawer space at the header breakpoint and includes th
     })
     return result
   }
-  for (const width of [375, 599, 600, 1024, 1100, 1101, 1350, 1920]) {
+  for (const width of [320, 390, 599, 600, 1024, 1100, 1101, 1350, 1920]) {
     assert.equal(valueAt('.trade-page-container', 'padding-left', width), width > 1100 ? '300px' : '0')
     assert.equal(valueAt('.tradurs-header .header-wide', 'display', width), width > 1100 ? 'flex' : 'none')
     assert.equal(valueAt('.q-header.tradurs-header', 'min-height', width), '66px')

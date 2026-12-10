@@ -87,6 +87,8 @@ test('production SSR outputs the localized trade shell without catalog requests'
     for (const body of html) {
       assertValidShell(body)
       assert.match(body, /Tradurs Logo Image/)
+      assert.match(body, /<input[^>]*id="header-item-search"/)
+      assert.doesNotMatch(body, /disabled-control-hint/)
       assert.match(body, /trade-placeholder/)
       assert.match(body, /class="[^"]*trade-page-container[^"]*"[^>]*style="[^"]*padding-top:66px/)
       assert.match(body, /header-wide/)
@@ -109,6 +111,68 @@ test('production SSR outputs the localized trade shell without catalog requests'
     assert.match(html[3], /<button[^>]*aria-label="지식"/)
     assert.doesNotMatch(html[3], /<button[^>]*aria-label="Expand"/)
     assert.equal(requests.length, 15)
+  } finally {
+    axios.defaults.adapter = previous
+  }
+})
+
+test('non-list SSR leaves search enabled and labels the disabled filter guidance', async () => {
+  const previous = axios.defaults.adapter
+  const requests = []
+  axios.defaults.adapter = async config => {
+    requests.push(config.url)
+    let data
+    if (config.url === '/account/signed') data = {}
+    else if (config.url === '/d4/account/storage') data = { ladder: true }
+    else if (config.url === '/account/messages/unread') data = { unread: 0 }
+    else if (config.url === '/d4/item') data = []
+    else if (config.url === '/d4/item/1/related') data = { sellerItems: [], similarItems: [] }
+    else throw new Error(`Unexpected live API request: ${config.url}`)
+    return { data, status: 200, statusText: 'OK', headers: {}, config }
+  }
+
+  try {
+    for (const [prefix, messages] of [['', koMessages], ['/ko', koMessages], ['/en', enMessages]]) {
+      for (const [page, dark] of [['/item/1', true], ['/support', false], ['/knowledge/runewords', true]]) {
+        const context = contextFor(prefix + page, `d4.dark=${dark}`)
+        const app = await createApp(context)
+        const html = await renderToString(app, context)
+        await context.finish()
+
+        assert.equal(app.config.globalProperties.$q.dark.isActive, dark)
+        const search = html.match(/<input\b[^>]*\bid="header-item-search"[^>]*>/)?.[0]
+        assert.ok(search)
+        assert.match(search, /enterkeyhint="search"/)
+        assert.doesNotMatch(search, /\sdisabled(?:\s|=|>)/)
+        const { filterLabel, filters, openFilters } = messages.tradeGuidance
+        const filterButton = html.match(new RegExp(`<button[^>]*aria-label="${openFilters}"[^>]*>`))?.[0]
+        assert.ok(filterButton)
+        assert.match(filterButton, /\sdisabled(?:\s|=|>)/)
+        const hints = html.match(/<button\b[^>]*\bdisabled-control-hint\b[^>]*>/g) || []
+        assert.equal(hints.length, 2)
+        for (const hint of hints) {
+          assert.match(hint, new RegExp(`aria-label="${filterLabel}"`))
+          assert.doesNotMatch(hint, /\s(?:href|disabled)[\s=>]/)
+        }
+        assert.ok(!html.includes(filters), 'the tooltip stays closed on initial render')
+
+        const { $router, $pinia } = app.config.globalProperties
+        const { item, global } = $pinia.state.value
+        Object.assign(item.filter, { name: 'test item', quality: ['unique'], request: 5 })
+        const savedFilter = JSON.stringify(item.filter)
+        const savedAdKey = global.reloadAdKey
+        await $router.push(prefix || '/')
+        assert.equal($router.currentRoute.value.name, 'tradeList')
+        assert.equal(global.reloadAdKey, savedAdKey + 1)
+        await $router.push(`${prefix || '/'}?page=2`)
+        assert.equal(global.reloadAdKey, savedAdKey + 1)
+        assert.equal(JSON.stringify(item.filter), savedFilter)
+      }
+    }
+    assert.ok(requests.includes('/d4/item'))
+    assert.ok(requests.every(url => [
+      '/account/signed', '/d4/account/storage', '/account/messages/unread', '/d4/item', '/d4/item/1/related'
+    ].includes(url)))
   } finally {
     axios.defaults.adapter = previous
   }

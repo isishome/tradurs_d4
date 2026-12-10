@@ -26,6 +26,11 @@ export default {
     pnf: 'Page not found',
     ftc: 'A problem has occurred with the data server'
   },
+  tradeGuidance: {
+    filterLabel: 'Filter help',
+    filters: 'Filters are available in the trade listings.',
+    openFilters: 'Open trade listing filters'
+  },
   battleTagGuide: {
     title: 'BattleTag™ verification required',
     message:
