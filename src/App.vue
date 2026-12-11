@@ -172,7 +172,7 @@ useMeta(() => {
 const noticeOpen = ref(false)
 const initialNoticesDone = ref(false)
 const guideVisible = ref(false)
-const noticeCookie = 'd4.update.20261202.1'
+const noticeCookie = 'd4.update.20261211.1'
 
 const afterConsent = () => {
   noticeOpen.value = !$q.cookies.has(noticeCookie)

@@ -42,6 +42,16 @@ test('Season 16 poison temper reads its damage roll separately from instant pois
   }
 })
 
+test('Judgment of Auriel recognizes Korean cards with either translation', () => {
+  const description = '정의의 중재자가 모든 변화형을 획득하고, 기술 등급 하나당 중재자 형상에서 주는 피해와 피해 감소가 0.59%[x] [0.53 - 0.67]% 증가합니다.'
+  for (const duration of ['착지하고 30초 후에', '착지한 후 30초 동안']) {
+    const result = match([description, `이 보너스는 정의의 중재자가 ${duration} 2배로 증가합니다.`])
+    assert.deepEqual(result.map(row => row.id), [3193])
+    assert.deepEqual(result[0].values.returnValues, [0.59])
+    assert.deepEqual(result[0].values.returnRangeValues, [{ min: 0.53, max: 0.67 }])
+  }
+})
+
 test('re-reviewed Unique numeric contracts exclude fixed values and preserve roll order',()=>{
  // Source-based synthetic rolls, not additional user captures or inferred default ranges.
  const cases=[

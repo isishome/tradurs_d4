@@ -32,6 +32,8 @@ function simplify(text: string, phase: string) {
     .replace(/^ranksofthe(.+)passive$/, 'to$1')
     .replace(/^모든원소저항$/, '모든저항')
     .replace(/^저항(화염|냉기|번개|독|암흑)$/, '$1저항')
+    // Recognize Korean Judgment of Auriel cards that still show the mistranslated duration.
+    .replace(/(이보너스는정의의중재자가)착지하고초후에(배로증가합니다)$/, '$1착지한후초동안$2')
     .replace(
       /^행운의적중최대확률로초(?:간|동안|에걸쳐)중독피해(?:를)?(?:줌|줍니다)?$/,
       '행운의적중최대확률로초에걸쳐중독피해를줌'

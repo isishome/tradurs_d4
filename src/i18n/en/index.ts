@@ -514,16 +514,57 @@ export default {
     success: 'Your cookie choice has been saved.'
   },
   notice: {
-    title: 'Diablo IV Season 16 · Season of Tyrael’s Gambit',
-    top: 'Blizzard’s scheduled start for Season 16 is December 1, 2026 at 9:30 a.m. PST (December 2 at 2:30 a.m. KST).',
+    title: 'Season of Tyrael’s Gambit · Tradurs Updates',
+    top: 'Here’s what has changed on Tradurs since Season 16 began on December 1 (December 2 in Korea).',
     contents: [
-      { type: 'head', value: 'Choose your trading realm' },
+      { type: 'head', value: 'Items and affixes' },
+      {
+        type: 'list',
+        value: 'Judgment of Auriel is now in the Unique Amulet list. We corrected its Korean description to say that the bonus lasts for 30 seconds after landing. OCR still reads the earlier game wording. We also added Aspect of Searing Impact and the two-second Weaken temper affix from Worldly Destruction.',
+        class: 'text-body1'
+      },
+      {
+        type: 'list',
+        value: 'Ifeh’s Dire Totem now lists All Damage Multiplier as a guaranteed affix. Storm’s Companion is now in the Unique Pants list, and its power specifies that Wolves also counts as a Storm Skill. We also added Envenomed Aspect.',
+        class: 'text-body1'
+      },
+      {
+        type: 'list',
+        value: 'The Sanctis of Kethamar amulet now lists Holy Damage Multiplier as a guaranteed affix. We clarified the five-piece Way of the Blurring Blade effect and the Molten Band power. OCR now distinguishes the Elemental Surge: Night temper’s 10-second Poisoning damage from instant Poison damage.',
+        class: 'text-body1'
+      },
+      {
+        type: 'list',
+        value: 'We updated Unique powers, Aspects, set bonuses, and the class restrictions for Signet of Pelghain to match Season 16. Que and Lac now show 500 and 600 Offering, respectively. Tooltips and required levels are available for Gems, the Eternal Realm’s Elixir of Iron Barbs, and key boss summoning materials.',
+        class: 'text-body1'
+      },
+      { type: 'head', value: 'Search and browsing' },
+      {
+        type: 'list',
+        value: 'Press Enter in the header search bar to find listings from pages such as Help or Runewords. Filters are available on the trade list, and other pages show where to use them. You can select an affix with the keyboard or click a selected affix again to clear it.',
+        class: 'text-body1'
+      },
+      {
+        type: 'list',
+        value: 'We fixed automatic zoom when focusing search fields, inputs, or selectors on mobile. Item cards now have tighter spacing between information rows, and trade list pagination reuses the same ad slots.',
+        class: 'text-body1'
+      },
+      {
+        type: 'list',
+        value: 'We improved dialog buttons, keyboard focus, and the order of first-visit prompts. On mobile, Runeword and Rune Crafting details keep essential information in view while the description scrolls. Help and listings appear while images or recommendations load.',
+        class: 'text-body1'
+      },
+      {
+        type: 'list',
+        value: 'Search engines can now better distinguish duplicate URLs and removed listings. We also stabilized listing names when switching languages and applied security updates to site dependencies.',
+        class: 'text-body1'
+      },
+      { type: 'head', value: 'Seasonal and Eternal trading' },
       {
         type: 'list',
         value: 'To find or list Season 16 items, select “Season of Tyrael’s Gambit” in the basic filters. Clear it to find Season 15 listings moved to the Eternal Realm. Select Hardcore separately.',
         class: 'text-body1'
       },
-      { type: 'head', value: 'Items carrying over from Season 15' },
       {
         type: 'list',
         value: 'Blizzard has confirmed that Legacy Uniques, the Annihilus Seal, and the Hellfire Torch Charm will remain in both realms. Check the item’s binding status in game before trading.',
