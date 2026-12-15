@@ -90,7 +90,7 @@ const runeImageClass = (code: LegacyRuneCode) => ({
 
     <q-separator />
     <q-card-section class="detail-block">
-      <div class="detail-title text-subtitle2">
+      <div class="text-subtitle2 text-weight-bold">
         {{ t('runeUpgradeKnowledge.input') }}
       </div>
       <div class="craft-flow q-mt-md" :class="{ 'with-gem': recipe.gem }">
@@ -135,7 +135,7 @@ const runeImageClass = (code: LegacyRuneCode) => ({
         </template>
 
         <div class="flow-symbol flow-arrow" aria-hidden="true">→</div>
-        <div class="material-tile material-result">
+        <div class="material-tile">
           <div class="material-image-frame row items-center justify-center">
             <img
               :src="`/images/items/rune/${outputImage.type}/${outputImage.key}.webp`"
@@ -157,7 +157,7 @@ const runeImageClass = (code: LegacyRuneCode) => ({
     <q-separator />
     <div :key="recipe.key" class="knowledge-detail-body">
       <q-card-section class="detail-block gap-notice">
-        <div class="detail-title text-subtitle2">
+        <div class="text-subtitle2 text-weight-bold">
           {{ t('runeUpgradeKnowledge.gapTitle') }}
         </div>
         <p class="text-body2 text-grey q-mb-none q-mt-sm">
@@ -167,7 +167,7 @@ const runeImageClass = (code: LegacyRuneCode) => ({
 
       <q-separator />
       <q-card-section class="detail-block source-block">
-        <div class="detail-title text-subtitle2">
+        <div class="text-subtitle2 text-weight-bold">
           {{ t('runeUpgradeKnowledge.sourceTitle') }}
         </div>
         <p class="text-caption text-grey q-mb-sm q-mt-sm">
@@ -195,15 +195,11 @@ const runeImageClass = (code: LegacyRuneCode) => ({
 .detail-hero {
   gap: 16px;
   padding: 18px;
-  background: linear-gradient(135deg, rgba(217, 168, 121, 0.12), transparent 62%);
 }
 
 .detail-output-frame,
 .material-image-frame {
   flex: 0 0 auto;
-  border: 1px solid rgba(217, 168, 121, 0.28);
-  border-radius: 4px;
-  background: rgba(0, 0, 0, 0.18);
 }
 
 .detail-output-frame {
@@ -228,20 +224,6 @@ const runeImageClass = (code: LegacyRuneCode) => ({
 
 .detail-block {
   padding: 16px 18px;
-}
-
-.detail-title {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  color: var(--q-primary);
-}
-
-.detail-title::before {
-  content: '';
-  width: 3px;
-  height: 14px;
-  background: currentColor;
 }
 
 .craft-flow {
@@ -305,12 +287,6 @@ const runeImageClass = (code: LegacyRuneCode) => ({
   font-size: 1.6rem;
 }
 
-.material-result {
-  border-radius: 4px;
-  padding: 8px 4px;
-  background: rgba(165, 146, 99, 0.09);
-}
-
 .source-block a {
   color: var(--q-primary);
   text-decoration: none;
@@ -318,11 +294,6 @@ const runeImageClass = (code: LegacyRuneCode) => ({
 
 .source-block a:hover {
   text-decoration: underline;
-}
-
-.body--light .detail-output-frame,
-.body--light .material-image-frame {
-  background: rgba(255, 255, 255, 0.5);
 }
 
 @media (max-width: 599px) {

@@ -10,7 +10,7 @@ const { parse } = require('@babel/parser')
 const postcss = require('postcss')
 const dist = fileURLToPath(new URL('../../dist/ssr/', import.meta.url))
 
-test('initial CSS reserves drawer space at the header breakpoint and includes the placeholder', () => {
+test('initial CSS switches page titles, spacing and drawer at the header breakpoint and includes the placeholder', () => {
   const dir = path.join(dist, 'client/assets')
   const files = readdirSync(dir)
   const entry = files.find(name => /^index\..*\.css$/.test(name))
@@ -34,6 +34,9 @@ test('initial CSS reserves drawer space at the header breakpoint and includes th
   }
   for (const width of [320, 390, 599, 600, 1024, 1100, 1101, 1350, 1920]) {
     assert.equal(valueAt('.trade-page-container', 'padding-left', width), width > 1100 ? '300px' : '0')
+    assert.equal(valueAt('.mobile-page-title', 'display', width), width > 1100 ? 'none' : undefined)
+    assert.equal(valueAt('.item-summary-fallback', 'display', width), width > 1100 ? 'block' : 'none')
+    assert.equal(valueAt('.top-space', 'height', width), width > 1100 ? '30px' : undefined)
     assert.equal(valueAt('.tradurs-header .header-wide', 'display', width), width > 1100 ? 'flex' : 'none')
     assert.equal(valueAt('.q-header.tradurs-header', 'min-height', width), '66px')
     assert.equal(valueAt('.trade-placeholder .placeholder-card', 'height', width), width < 600 ? '170px' : '220px')

@@ -522,7 +522,7 @@ watch(
                   }"
                   active-class="active"
                 >
-                  <q-item-section>
+                  <q-item-section class="items-start">
                     <q-item-label>
                       {{ t('page.knowledgeRuneword') }}
                     </q-item-label>
@@ -546,7 +546,7 @@ watch(
                   }"
                   active-class="active"
                 >
-                  <q-item-section>
+                  <q-item-section class="items-start">
                     <q-item-label>
                       {{ t('page.knowledgeRuneRecipe') }}
                     </q-item-label>
@@ -723,7 +723,7 @@ watch(
             class="row no-wrap items-center q-gutter-md header-search"
           >
             <div class="header-narrow row no-wrap items-center">
-              <h1 class="h1">
+              <div class="h1">
                 <q-btn
                   flat
                   padding="0"
@@ -749,7 +749,7 @@ watch(
                     />
                   </span>
                 </q-btn>
-              </h1>
+              </div>
             </div>
             <q-input
               for="header-item-search"
@@ -853,7 +853,7 @@ watch(
                     }"
                     active-class="active"
                   >
-                    <q-item-section>
+                    <q-item-section class="items-start">
                       <q-item-label>
                         {{ t('page.knowledgeRuneword') }}
                       </q-item-label>
@@ -876,7 +876,7 @@ watch(
                     }"
                     active-class="active"
                   >
-                    <q-item-section>
+                    <q-item-section class="items-start">
                       <q-item-label>
                         {{ t('page.knowledgeRuneRecipe') }}
                       </q-item-label>
@@ -1182,6 +1182,9 @@ watch(
                   :key="`top-${reloadAdKey}`"
                 />
               </div>
+              <h1 v-if="typeof route.name === 'string'" class="mobile-page-title text-h6 text-weight-bold q-ma-none q-pb-sm">
+                {{ t('page.' + route.name) }}
+              </h1>
               <RouterView v-if="route.name === 'itemInfo'" :filter="d4Filter" />
               <RouterView v-else-if="route.name === 'statistics'" @search-listings="searchListings" />
               <RouterView v-else-if="renderPublicContent" />

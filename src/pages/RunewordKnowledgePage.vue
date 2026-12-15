@@ -132,17 +132,12 @@ watch(
 <template>
   <div class="runeword-knowledge">
     <div class="top-space"></div>
-    <header class="knowledge-header q-mb-md">
-      <p class="text-body2 text-grey q-mb-none">
-        {{ t('runewordKnowledge.description') }}
-      </p>
-    </header>
 
     <q-field
       :model-value="query"
       outlined
       dense
-      class="runeword-search q-mb-lg"
+      class="q-mb-md"
       :label="t('runewordKnowledge.search')"
     >
       <template #prepend>
@@ -188,8 +183,8 @@ watch(
     </q-field>
 
     <div class="knowledge-grid">
-      <q-card flat bordered class="runeword-list-card">
-        <q-item-label header class="list-header row justify-between items-center">
+      <q-card flat bordered class="overflow-hidden">
+        <q-item-label header class="row justify-between items-center">
           <span class="text-subtitle2">{{ t('runewordKnowledge.list') }}</span>
           <q-badge outline color="primary" :label="filteredRunewords.length" />
         </q-item-label>
@@ -200,7 +195,6 @@ watch(
             v-ripple
             clickable
             :active="selectedDefinition?.key === definition.key"
-            active-class="runeword-active"
             :to="{
               name: 'knowledgeRuneword',
               params: { lang: route.params.lang ?? null, runeword: definition.key }
@@ -214,7 +208,6 @@ watch(
                 width="42px"
                 height="48px"
                 fit="contain"
-                class="runeword-thumb"
               />
             </q-item-section>
             <q-item-section>
@@ -308,22 +301,6 @@ watch(
   width: 100%;
 }
 
-.knowledge-header {
-  position: relative;
-  border-left: 3px solid var(--q-primary);
-  border-radius: 0 4px 4px 0;
-  padding: 12px 16px;
-  background: linear-gradient(90deg, var(--q-cloud), transparent 78%);
-}
-
-.knowledge-header p {
-  line-height: 1.65;
-}
-
-.runeword-search :deep(.q-field__control) {
-  background: var(--q-cloud);
-}
-
 .runeword-search-clear-slot {
   width: 24px;
 }
@@ -339,26 +316,8 @@ watch(
   gap: 20px;
 }
 
-.runeword-list-card {
-  overflow: hidden;
-  border-color: var(--q-dark-border);
-  background: linear-gradient(180deg, rgba(32, 33, 28, 0.96), rgba(4, 4, 4, 0.96));
-}
-
-.list-header {
-  min-height: 48px;
-  border-bottom: 1px solid var(--q-dark-border);
-  color: var(--q-primary);
-}
-
 .runeword-list :deep(.q-item) {
   min-height: 68px;
-  border-left: 3px solid transparent;
-  transition: background-color 0.15s ease, border-color 0.15s ease;
-}
-
-.runeword-list :deep(.q-item:hover) {
-  background: var(--q-cloud);
 }
 
 .runeword-thumb-section {
@@ -366,19 +325,8 @@ watch(
   padding-right: 8px;
 }
 
-.runeword-thumb {
-  border-radius: 3px;
-  background: rgba(0, 0, 0, 0.16);
-}
-
 .list-chevron {
   opacity: 0.45;
-}
-
-.runeword-active {
-  border-left-color: var(--q-primary) !important;
-  background: rgba(165, 146, 99, 0.14) !important;
-  color: inherit;
 }
 
 .detail-card {
@@ -386,16 +334,7 @@ watch(
   overflow: hidden;
 }
 
-.body--light .runeword-list-card {
-  border-color: var(--q-light-border);
-  background: rgba(255, 255, 255, 0.9);
-}
-
 @media (max-width: 599px) {
-  .knowledge-header {
-    padding: 10px 12px;
-  }
-
   .knowledge-grid {
     grid-template-columns: 1fr;
   }

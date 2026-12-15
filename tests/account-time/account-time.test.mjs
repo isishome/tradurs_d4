@@ -40,6 +40,16 @@ test.afterEach(() => {
   else process.env.TZ = originalZone
 })
 
+test('local date formatting follows the viewer time zone and DST independently of language', () => {
+  const instant = '2026-12-14T15:00:01Z'
+  process.env.TZ = 'Asia/Seoul'
+  assert.match(account.localDateTime(instant, 'en'), /Dec 15, 2026.*12:00/)
+  process.env.TZ = 'America/Los_Angeles'
+  assert.match(account.localDateTime(instant, 'ko'), /12월 14일.*7:00/)
+  assert.match(account.localDateTime(instant, 'en'), /Dec 14, 2026.*7:00/)
+  assert.match(account.localDateTime('2026-07-14T15:00:01Z', 'en'), /Jul 14, 2026.*8:00/)
+})
+
 test('three local month labels never skip February or duplicate March on month end', () => {
   process.env.TZ = 'Asia/Seoul'
   const options = account.localHistoryMonths(new Date('2024-03-31T14:59:59Z'))

@@ -138,6 +138,7 @@ body.body--dark {
 /* The wide drawer is permanent; reserve its space before QLayout measures it.
    Below this breakpoint the drawer overlays the page and takes no page space. */
 .trade-page-container { padding-left: 0 !important; }
+.item-summary-fallback { display: none; }
 .tradurs-header .header-wide { display: none !important; }
 .tradurs-header .header-center { justify-content: center; }
 .tradurs-header .header-search { width: 75%; }
@@ -146,6 +147,9 @@ body.body--dark {
 }
 @media (min-width: 1101px) {
   .trade-page-container { padding-left: 300px !important; }
+  .mobile-page-title { display: none; }
+  .item-summary-fallback { display: block; }
+  .top-space { height: 30px; }
   .tradurs-header .header-wide { display: flex !important; }
   .tradurs-header .header-narrow { display: none !important; }
   .tradurs-header .header-center { justify-content: space-between; }

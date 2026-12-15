@@ -119,17 +119,12 @@ watch(
 <template>
   <div class="rune-upgrade-knowledge">
     <div class="top-space"></div>
-    <header class="knowledge-header q-mb-md">
-      <p class="text-body2 text-grey q-mb-none">
-        {{ t('runeUpgradeKnowledge.description') }}
-      </p>
-    </header>
 
     <q-field
       :model-value="query"
       outlined
       dense
-      class="recipe-search q-mb-lg"
+      class="q-mb-md"
       :label="t('runeUpgradeKnowledge.search')"
     >
       <template #prepend>
@@ -165,8 +160,8 @@ watch(
     </q-field>
 
     <div class="knowledge-grid">
-      <q-card flat bordered class="recipe-list-card">
-        <q-item-label header class="list-header row justify-between items-center">
+      <q-card flat bordered class="overflow-hidden">
+        <q-item-label header class="row justify-between items-center">
           <span class="text-subtitle2">{{ t('runeUpgradeKnowledge.list') }}</span>
           <q-badge outline color="primary" :label="filteredRecipes.length" />
         </q-item-label>
@@ -178,7 +173,6 @@ watch(
             clickable
             class="recipe-list-item"
             :active="selectedRecipe?.key === recipe.key"
-            active-class="recipe-active"
             :to="{
               name: 'knowledgeRuneRecipe',
               params: { lang: route.params.lang ?? null, recipe: recipe.key }
@@ -272,21 +266,6 @@ watch(
   width: 100%;
 }
 
-.knowledge-header {
-  border-left: 3px solid var(--q-primary);
-  border-radius: 0 4px 4px 0;
-  padding: 12px 16px;
-  background: linear-gradient(90deg, var(--q-cloud), transparent 78%);
-}
-
-.knowledge-header p {
-  line-height: 1.65;
-}
-
-.recipe-search :deep(.q-field__control) {
-  background: var(--q-cloud);
-}
-
 .search-clear-slot {
   width: 24px;
 }
@@ -298,31 +277,13 @@ watch(
   gap: 20px;
 }
 
-.recipe-list-card {
-  overflow: hidden;
-  border-color: var(--q-dark-border);
-  background: linear-gradient(180deg, rgba(32, 33, 28, 0.96), rgba(4, 4, 4, 0.96));
-}
-
-.list-header {
-  min-height: 48px;
-  border-bottom: 1px solid var(--q-dark-border);
-  color: var(--q-primary);
-}
-
 .recipe-list :deep(.q-item) {
   min-height: 74px;
-  border-left: 3px solid transparent;
-  transition: background-color 0.15s ease, border-color 0.15s ease;
 }
 
 .recipe-list :deep(.recipe-list-item) {
   padding-right: 14px;
   padding-left: 4px;
-}
-
-.recipe-list :deep(.q-item:hover) {
-  background: var(--q-cloud);
 }
 
 .recipe-rune-section {
@@ -369,12 +330,6 @@ watch(
   text-align: center;
 }
 
-.recipe-active {
-  border-left-color: var(--q-primary) !important;
-  background: rgba(165, 146, 99, 0.14) !important;
-  color: inherit;
-}
-
 .list-chevron {
   opacity: 0.45;
 }
@@ -384,19 +339,7 @@ watch(
   overflow: hidden;
 }
 
-.body--light .recipe-list-card {
-  border-color: var(--q-light-border);
-}
-
-.body--light .recipe-list-card {
-  background: rgba(255, 255, 255, 0.9);
-}
-
 @media (max-width: 723px) {
-  .knowledge-header {
-    padding: 10px 12px;
-  }
-
   .knowledge-grid {
     grid-template-columns: 1fr;
   }

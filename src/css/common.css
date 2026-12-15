@@ -586,10 +586,6 @@
   }
 }
 
-.top-space {
-  height: 30px;
-}
-
 @media (max-width: 600px) {
   .body--dark .card-item.mythic {
     --card-particle-field:

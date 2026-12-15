@@ -96,7 +96,7 @@ const isUniqueAffix = (id: number) => is.findAffix(id)?.type === 'unique'
 
     <q-separator />
     <q-card-section class="detail-block">
-      <div class="detail-title text-subtitle2">
+      <div class="text-subtitle2 text-weight-bold">
         {{ t('runewordKnowledge.base') }}
       </div>
       <q-select
@@ -144,7 +144,7 @@ const isUniqueAffix = (id: number) => is.findAffix(id)?.type === 'unique'
     <div :key="selectedFixedItemId" class="knowledge-detail-body">
       <template v-if="selectedVariant">
         <q-card-section class="detail-block">
-          <div class="detail-title text-subtitle2">{{ t('properties') }}</div>
+          <div class="text-subtitle2 text-weight-bold">{{ t('properties') }}</div>
           <ul class="detail-values">
             <li v-for="id in selectedVariant.properties" :key="`property-${id}`">
               <span class="affix-text">
@@ -156,7 +156,7 @@ const isUniqueAffix = (id: number) => is.findAffix(id)?.type === 'unique'
 
         <q-separator />
         <q-card-section class="detail-block">
-          <div class="detail-title text-subtitle2">{{ t('affixes') }}</div>
+          <div class="text-subtitle2 text-weight-bold">{{ t('affixes') }}</div>
           <ul class="detail-values affix-values">
             <li
               v-for="id in selectedVariant.affixes"
@@ -178,7 +178,7 @@ const isUniqueAffix = (id: number) => is.findAffix(id)?.type === 'unique'
         <template v-if="selectedVariant.restrictions?.length">
           <q-separator />
           <q-card-section class="detail-block">
-            <div class="detail-title text-subtitle2">{{ t('restrictions') }}</div>
+            <div class="text-subtitle2 text-weight-bold">{{ t('restrictions') }}</div>
             <div class="restriction-list row q-gutter-xs q-mt-sm">
               <q-badge
                 v-for="id in selectedVariant.restrictions"
@@ -207,19 +207,11 @@ const isUniqueAffix = (id: number) => is.findAffix(id)?.type === 'unique'
 .detail-hero {
   gap: 18px;
   padding: 18px;
-  background: linear-gradient(
-    135deg,
-    rgba(217, 168, 121, 0.12),
-    transparent 62%
-  );
 }
 
 .detail-image-frame {
   flex: 0 0 auto;
   padding: 6px;
-  border: 1px solid rgba(217, 168, 121, 0.32);
-  border-radius: 4px;
-  background: rgba(0, 0, 0, 0.18);
 }
 
 .detail-image {
@@ -238,20 +230,6 @@ const isUniqueAffix = (id: number) => is.findAffix(id)?.type === 'unique'
 
 .detail-block {
   padding: 16px 18px;
-}
-
-.detail-title {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  color: var(--q-primary);
-}
-
-.detail-title::before {
-  content: '';
-  width: 3px;
-  height: 14px;
-  background: currentColor;
 }
 
 .runeword-variant-select :deep(.q-field__control),
@@ -312,10 +290,6 @@ const isUniqueAffix = (id: number) => is.findAffix(id)?.type === 'unique'
   margin-top: auto;
   padding: 14px 18px 18px;
   line-height: 1.5;
-}
-
-.body--light .detail-image-frame {
-  background: rgba(255, 255, 255, 0.5);
 }
 
 @media (max-width: 599px) {

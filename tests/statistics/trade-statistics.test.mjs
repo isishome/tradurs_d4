@@ -18,7 +18,6 @@ const compiled = compileScript(parse(source, { filename: 'TradeStatisticsPage.vu
 await build({
   stdin: { contents: compiled.content + `
     export * from 'src/common/trade-statistics'
-    export { localDateTime as localRefreshTime } from 'src/utils/date-time'
     export { useStatisticsStore }
     export { default as ko } from 'src/i18n/ko'
     export { default as en } from 'src/i18n/en'
@@ -41,15 +40,24 @@ await build({
           export const useGlobalStore = () => ({ catalogReady: true })
           export const useItemStore = () => ({
             findRune: () => ({ label: 'Bac', type: 'ritual' }),
-            findEquipClass: slot => slot === 'axe' ? { label: 'Axe', type: 'weapon' } : undefined,
-            findQuality: () => ({ label: 'Legendary' })
+            findEquipClass: slot => ({
+              axe: { label: 'Axe', type: 'weapon' },
+              charm: { label: 'Charm', type: 'inventory' },
+              horadricseal: { label: 'Horadric Seal', type: 'inventory' },
+              material: { label: 'Material', type: 'inventory' },
+              unsupported: { label: 'Unsupported', type: 'armor' }
+            })[slot],
+            findQuality: key => ({ label: key[0].toUpperCase() + key.slice(1) }),
+            fixedItems: { data: [{ value: 1, label: 'Fixed', quality: 'mythic', sort: 1 }] },
+            findGem: () => ({ label: 'Chipped Ruby', qualityName: 'Chipped' }),
+            findSummoning: () => ({ label: 'Abhorrent Heart' })
           })
         `
       }))
     }
   }]
 })
-const { default: Page, useStatisticsStore, dailySeries, localRefreshTime, statisticsFilters, summarize, matchesProduct, ko, en } =
+const { default: Page, useStatisticsStore, dailySeries, statisticsFilters, summarize, matchesProduct, ko, en } =
   await import('./.generated/statistics.mjs')
 const sample = {
   since: '2026-09-16', through: '2026-12-15', updatedAt: '2026-12-14T15:00:01Z', season: 16,
@@ -68,16 +76,13 @@ test('KST calendar days, leap day, true zeroes and header totals', () => {
   assert.deepEqual(summarize(sample.items), { completed: 8, direct: 7, others: 1 })
 })
 
-test('refresh follows the local time zone and DST independently of language and chart dates', () => {
+test('chart dates stay on the KST calendar across viewer time zones', () => {
   const original = process.env.TZ
   try {
     process.env.TZ = 'Asia/Seoul'
-    assert.match(localRefreshTime(sample.updatedAt, 'en'), /Dec 15, 2026.*12:00/)
+    const days = dailySeries(sample)
     process.env.TZ = 'America/Los_Angeles'
-    assert.match(localRefreshTime(sample.updatedAt, 'ko'), /12월 14일.*7:00/)
-    assert.match(localRefreshTime(sample.updatedAt, 'en'), /Dec 14, 2026.*7:00/)
-    assert.match(localRefreshTime('2026-07-14T15:00:01Z', 'en'), /Jul 14, 2026.*8:00/)
-    assert.deepEqual(dailySeries(sample).at(-1), sample.daily[0])
+    assert.deepEqual(dailySeries(sample), days)
   } finally {
     if (original === undefined) delete process.env.TZ
     else process.env.TZ = original
@@ -137,15 +142,26 @@ async function render(locale, query, data) {
   return { html: await renderToString(app), status: ssrContext.res.statusCode }
 }
 
+test('current and delayed listings and details show totals without the date range, status or timestamp', async () => {
+  for (const locale of ['ko', 'en']) {
+    for (const stale of [false, true]) {
+      for (const query of [{}, { product: 'rune:bac' }]) {
+        const { html } = await render(locale, query, { ...sample, stale })
+        assert.match(html, /<strong[^>]*>8(건)?<\/strong>/)
+        assert.doesNotMatch(html, /<time\b|2026-09-16 – 2026-12-15|15:00 UTC/)
+        assert.doesNotMatch(html, /집계가 지연|마지막 날 집계 중|Refresh delayed|Last day in progress/)
+      }
+    }
+  }
+})
+
 test('KO overview and EN item detail render a chart, labels and eligible prices', async () => {
   const { html } = await render('ko', {}, sample)
-  assert.match(html, /datetime="2026-12-14T15:00:01Z"[^>]*>2026-12-14 15:00 UTC 갱신/)
-  assert.ok(html.includes('2026-09-16 – 2026-12-15 (UTC+9)'))
+  assert.doesNotMatch(html, /<h1\b/)
   assert.match(html, /거래가 많았던 품목/)
   assert.match(html, /Bac 룬/)
   assert.equal(html.match(/class="bar"/g).length, 91)
   const detail = await render('en', { market: 's16', product: 'rune:bac' }, sample)
-  assert.match(detail.html, /Updated 2026-12-14 15:00 UTC/)
   assert.match(detail.html, /Bac Rune/)
   assert.match(detail.html, /300K Gold/i)
   assert.match(detail.html, /5 samples/)
@@ -156,13 +172,53 @@ test('equipment uses its class image and detail totals exclude other listings', 
   const data = { ...sample, items: [...sample.items, axe] }
   const list = await render('en', {}, data)
   assert.match(list.html, /href="[^"]*product=gear(:|%3A)legendary(:|%3A)axe"/i)
-  assert.match(list.html, /aria-pressed="true"/)
+  const selectedPeriod = list.html.match(/<button[^>]*aria-pressed="true"[^>]*>/g)
+  assert.equal(selectedPeriod?.length, 1)
+  assert.match(selectedPeriod[0], /\bbg-primary\b/)
   const detail = await render('en', { product: axe.product }, data)
   assert.ok(detail.html.includes('/images/items/weapon/axe/0.webp'))
   assert.ok(detail.html.includes('Legendary Axe'))
   assert.ok(detail.html.includes('Equipment prices vary'))
   assert.deepEqual([...detail.html.matchAll(/<strong[^>]*>(\d+)<\/strong>/g)].map(m => m[1]), ['2', '1', '1'])
   assert.ok(!detail.html.includes('Search listings'))
+})
+
+test('all seven inventory gear products use the existing representative WebP in both lists and details', async () => {
+  const items = [
+    'gear:mythic:charm', 'gear:set:charm', 'gear:unique:charm', 'gear:normal:charm',
+    'gear:rare:charm', 'gear:legendary:horadricseal', 'gear:unique:horadricseal'
+  ].map(product => ({ product, completed: 2, direct: 1, samples: 0, gold: null }))
+  const images = items.map(({ product }) => '/images/items/inventory/' + product.split(':')[2] + '/0.webp')
+  for (const image of new Set(images)) {
+    const bytes = readFileSync('public' + image)
+    assert.equal(bytes.toString('ascii', 0, 4), 'RIFF')
+    assert.equal(bytes.toString('ascii', 8, 12), 'WEBP')
+  }
+  for (const locale of ['ko', 'en']) {
+    const data = { ...sample, items }
+    const list = await render(locale, {}, data)
+    assert.deepEqual([...list.html.matchAll(/<img[^>]* src="(\/images\/items\/[^"]+)"/g)].map(m => m[1]), images)
+    for (const [i, { product }] of items.entries()) {
+      const detail = await render(locale, { product }, data)
+      assert.ok(detail.html.includes('src="' + images[i] + '"'), product)
+      assert.doesNotMatch(detail.html, /unknown\.webp/)
+    }
+  }
+})
+
+test('unmapped slots fall back safely alongside fixed items, materials, gems and runes', async () => {
+  const products = ['gear:rare:material', 'gear:rare:unsupported', 'gear:rare:missing',
+    'fixed:1', 'summoning:abhorrentheart', 'gem:chipped_ruby', 'rune:bac']
+  const items = products.map(product => ({ product, completed: 2, direct: 1, samples: 0, gold: null }))
+  const { html } = await render('en', {}, { ...sample, items })
+  assert.deepEqual([...html.matchAll(/<img[^>]* src="(\/images\/[^"]+\.webp)"/g)].map(m => m[1]), [
+    '/images/unknown.webp', '/images/unknown.webp', '/images/unknown.webp',
+    '/images/items/fixed/mythic-1.webp', '/images/items/consumables/summoning/abhorrentheart.webp',
+    '/images/items/inventory/gem/chipped_ruby.webp', '/images/items/rune/ritual/bac.webp'
+  ])
+  const detail = await render('ko', { product: products[0] }, { ...sample, items })
+  assert.ok(detail.html.includes('src="/images/unknown.webp"'))
+  assert.ok(!detail.html.includes('/images/items/inventory/material/'))
 })
 
 test('low samples, service failure and empty filters have distinct output', async () => {

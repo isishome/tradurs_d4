@@ -6,7 +6,7 @@ import { renderToString } from 'vue/server-renderer'
 import createApp from '../../dist/ssr/server/server-entry.js'
 import { legacyRunewords } from '../../src/data/legacy-runewords.ts'
 import { runeUpgradeRecipes } from '../../src/data/legacy-rune-upgrades.ts'
-import { renderMiddleware } from './.generated/loaders.mjs'
+import { enMessages, koMessages, renderMiddleware } from './.generated/loaders.mjs'
 
 const origin = 'https://d4.tradurs.com'
 const activeItem = {
@@ -119,6 +119,25 @@ test('first-page and Korean aliases redirect in one hop and preserve meaningful 
   assertCanonical(pageTwo.body, '/?page=2', '/en?page=2', 'en')
 })
 
+test('each main route has one localized mobile page heading', async () => {
+  const paths = {
+    tradeList: '', itemInfo: '/item/1000', statistics: '/statistics', awards: '/awards',
+    knowledgeRuneword: '/knowledge/runewords', knowledgeRuneRecipe: '/knowledge/rune-recipes',
+    support: '/support', messages: '/messages', blocks: '/blocks', history: '/history'
+  }
+  for (const [prefix, messages] of [['', koMessages], ['/en', enMessages]]) {
+    for (const [name, path] of Object.entries(paths)) {
+      const url = prefix + path || '/'
+      const page = await get(url, ['messages', 'blocks', 'history'].includes(name) ? 'signed' : '')
+      assert.equal(page.statusCode, 200, url)
+      const headings = [...page.body.matchAll(/<h1\b[^>]*\bmobile-page-title\b[^>]*>([^<]*)<\/h1>/g)]
+      assert.deepEqual(headings.map(m => m[1].trim()), [messages.page[name]], url)
+      assert.match(headings[0][0], /\btext-h6\b/, url)
+      assert.match(headings[0][0], /\btext-weight-bold\b/, url)
+    }
+  }
+})
+
 test('account pages redirect a guest and respond privately to a signed-in user', async () => {
   for (const [url, target] of [
     ['/blocks', '/'], ['/ko/messages', '/'], ['/history', '/'],
@@ -173,6 +192,7 @@ test('valid listings render localized initial HTML while the catalog loads in th
     assert.equal(named.statusCode, 200)
     assert.deepEqual(itemQueries.at(-1), { itemId: '1000', language: lang })
     assert.match(named.body, /<h2[^>]*>Test Active Item<\/h2>/)
+    assert.doesNotMatch(named.body, /<h2[^>]*item-summary-fallback/)
     assert.match(named.body, /<title>Test Active Item - /)
     for (const text of [power, level, gold]) assert.ok(named.body.includes(text), text)
     assertCanonical(named.body, '/item/1000', '/en/item/1000', lang)
@@ -180,11 +200,28 @@ test('valid listings render localized initial HTML while the catalog loads in th
     const catalog = await get(`${prefix}/item/1003`)
     assert.equal(catalog.statusCode, 200)
     assert.deepEqual(itemQueries.at(-1), { itemId: '1003', language: lang })
-    assert.match(catalog.body, new RegExp(`<h2[^>]*>${heading}</h2>`))
+    assert.match(catalog.body, new RegExp(`<h2[^>]*item-summary-fallback[^>]*>${heading}</h2>`))
     assert.match(catalog.body, new RegExp(`<title>${heading} - `))
     for (const text of [quantity, gold]) assert.ok(catalog.body.includes(text), text)
     assert.doesNotMatch(catalog.body, /알 수 없는 아이템|Unknown Item/)
     assertCanonical(catalog.body, '/item/1003', '/en/item/1003', lang)
+  }
+})
+
+test('knowledge pages keep the description in metadata and show the search field without an intro', async () => {
+  for (const [prefix, messages] of [['', koMessages], ['/en', enMessages]]) {
+    for (const [path, labels] of [
+      ['/knowledge/runewords', messages.runewordKnowledge],
+      ['/knowledge/rune-recipes', messages.runeUpgradeKnowledge]
+    ]) {
+      const url = prefix + path
+      const page = await get(url)
+      const [head, body] = page.body.split('</head>')
+      assert.ok(head.includes(labels.description), url)
+      assert.ok(!body.includes(labels.description), url)
+      assert.match(body, /<label[^>]*class="[^"]*\bq-field\b[^"]*\bq-mb-md\b[^"]*"/, url)
+      assert.ok(body.includes('aria-label="' + labels.search + '"'), url)
+    }
   }
 })
 
@@ -217,9 +254,8 @@ test('public statistics render initial totals, canonical URLs and a retry on ser
     assert.equal(page.statusCode, 200)
     assertCanonical(page.body, '/statistics', '/en/statistics', lang)
     assert.ok(page.body.includes(heading))
-    assert.match(page.body, /datetime="2026-12-14T15:00:01Z"/)
-    assert.match(page.body, /2026-12-14 15:00 UTC/)
-    assert.ok(page.body.includes('2026-09-16 – 2026-12-15 (UTC+9)'))
+    assert.doesNotMatch(page.body, /datetime="2026-12-14T15:00:01Z"|2026-12-14 15:00 UTC/)
+    assert.doesNotMatch(page.body, /2026-09-16 – 2026-12-15|마지막 날 집계 중|Last day in progress/)
     assert.match(page.body, /<strong[^>]*>7(건)?<\/strong>/)
   }
   const failed = await get('/statistics?period=7d')
