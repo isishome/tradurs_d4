@@ -1,5 +1,6 @@
 export default {
   language: 'Language',
+  suspendedUntil: 'Suspension ends {time}',
   decimal: {
     style: 'decimal',
     minimumSignificantDigits: 3,

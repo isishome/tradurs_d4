@@ -7,6 +7,7 @@ import axios, {
 import { Notify, QNotifyUpdateOptions } from 'quasar'
 import { useAccountStore } from 'stores/account-store'
 import { User } from 'src/types/user'
+import { localDateTime } from 'src/utils/date-time'
 import { i18n } from './i18n'
 import { markRaw } from 'vue'
 
@@ -73,11 +74,12 @@ export default boot(
 
         const status =
           error.response && error.response.status ? error.response.status : null
-        let message = (error.response && error.response.data) || error.message
-        const caption = (typeof message === 'object' && message.caption) || ''
-        message = (typeof message === 'object' && message.body) || message
-
         if (import.meta.env.QUASAR_SERVER || dismiss) return Promise.reject(error)
+
+        const payload = error.response?.data || error.message
+        const message = payload?.body || payload
+        const until = localDateTime(payload?.suspendedUntil, i18n.global.locale.value, true)
+        const caption = until ? i18n.global.t('suspendedUntil', { time: until }) : payload?.caption || ''
 
         // 403은 back이 배틀태그 미인증 사용자를 거절한 경우다(0132). 로그인은 그대로 두고 인증 안내를 연다.
         if (status === 403) {
@@ -119,10 +121,6 @@ export default boot(
             }
           })
         } else {
-          let message = (error.response && error.response.data) || error.message
-          const caption = (typeof message === 'object' && message.caption) || ''
-          message = (typeof message === 'object' && message.body) || message
-
           dismiss = Notify.create({
             icon: 'img:/images/icons/alert.svg',
             color: 'negative',

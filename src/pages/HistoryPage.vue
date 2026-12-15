@@ -7,36 +7,32 @@ import {
   onMounted,
   defineAsyncComponent
 } from "vue"
-import { useQuasar, date } from "quasar"
-import { useRoute } from "vue-router"
+import { useQuasar } from "quasar"
 import { useI18n } from "vue-i18n"
 import { useAccountStore, type IHistory } from "src/stores/account-store"
 import { Item, Price } from "src/types/item"
+import { localHistoryMonths, type HistoryMonth } from "src/utils/date-time"
 
 const D4Item = defineAsyncComponent(() => import("components/D4Item.vue"))
 
 const $q = useQuasar()
-const route = useRoute()
-const { t } = useI18n({ useScope: "global" })
+const { t, locale } = useI18n({ useScope: "global" })
 const as = useAccountStore()
 
-const lang = route.params.lang || "ko"
-const loading = ref<boolean>(false)
+const loading = ref(true)
 const loadingItem = new Item()
 loadingItem.quality = "normal"
 const historyType = ref<string>("item")
 const historyTypes = computed(() => as.historyTypes.data)
 const period = ref<number>(0)
-const today = new Date()
-const periodOptions = Array.from({ length: 3 }, (_, i) => ({
-  value: i,
-  label: date.formatDate(date.subtractFromDate(today, { months: i }), "YYYY-MM")
-}))
+const periodOptions = ref<HistoryMonth[]>([])
 
 const more = computed(() => as.historyPage.nextHistoryId)
 const history = reactive<Array<IHistory>>([])
 
 const request = (reset: boolean = false) => {
+  const month = periodOptions.value[period.value]
+  if (!month) return
   loading.value = true
 
   if (reset) {
@@ -44,7 +40,7 @@ const request = (reset: boolean = false) => {
     history.splice(0, history.length)
   }
 
-  as.getHistory("diablo4", historyType.value, period.value)
+  as.getHistory("diablo4", historyType.value, month)
     .then((data) => {
       data.forEach((d: IHistory) => {
         d.statusCode = "000"
@@ -63,7 +59,8 @@ const request = (reset: boolean = false) => {
 }
 
 onMounted(async () => {
-  await as.getHistoryTypes()
+  periodOptions.value = localHistoryMonths()
+  await as.getHistoryTypes().catch(() => {})
   request()
 })
 
@@ -179,7 +176,7 @@ onUnmounted(() => {
             </div>
           </template>
           <template v-slot:subtitle>
-            {{ new Date(h.regDate).toLocaleString(lang) }}
+            {{ new Date(h.regDate).toLocaleString(locale) }}
           </template>
           <D4Item v-if="h.itemId" :data="h" history />
         </q-timeline-entry>

@@ -1,5 +1,6 @@
 export default {
   language: '언어',
+  suspendedUntil: '정지 해제 예정 · {time}',
   decimal: {
     style: 'decimal',
     minimumSignificantDigits: 3,

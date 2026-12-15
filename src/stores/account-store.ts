@@ -5,6 +5,7 @@ import { User } from 'src/types/user'
 import { Socket } from 'socket.io-client'
 import { type ILabel } from 'src/stores/item-store'
 import { IItem } from 'src/types/item'
+import type { HistoryMonth } from 'src/utils/date-time'
 
 export interface IEvaluation extends ILabel {
   type: string
@@ -262,13 +263,16 @@ export const useAccountStore = defineStore('account', {
           })
       })
     },
-    getHistory(service: string, historyType?: string, period?: number) {
+    getHistory(service: string, historyType: string, month: HistoryMonth) {
       return new Promise<Array<IHistory>>((resolve, reject) => {
         this.$api
           .post(`/history/${service}/${historyType}`, {
             rows: this.historyPage.rows,
             nextHistoryId: this.historyPage.nextHistoryId,
-            period
+            period: month.value,
+            timeZone: month.timeZone,
+            fromUtc: month.fromUtc,
+            untilUtc: month.untilUtc
           })
           .then((response) => {
             this.historyPage.nextHistoryId = response.data.slice(

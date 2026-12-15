@@ -134,6 +134,9 @@ test('account pages redirect a guest and respond privately to a signed-in user',
   assert.equal(signed.headers.get('cache-control'), 'private, no-store')
   assert.match(signed.body, /name="robots" content="noindex"/)
   assert.doesNotMatch(signed.body, /rel="canonical"/)
+  const history = await get('/history', 'signed')
+  assert.equal(history.statusCode, 200)
+  assert.equal(history.headers.get('cache-control'), 'private, no-store')
 })
 
 test('missing paths and listings return 404 and failed listing reads return 503', async () => {
