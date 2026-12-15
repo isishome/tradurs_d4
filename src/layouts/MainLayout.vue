@@ -144,8 +144,11 @@ const search = async (event: KeyboardEvent) => {
     return
   }
 
-  if (!name.trim()) return
+  await searchListings(name)
+}
 
+const searchListings = async (name: string) => {
+  if (!name.trim() || !checkName(name)) return
   const destination = { name: 'tradeList', params: { lang: route.params.lang ?? null } }
   const request = { name, path: router.resolve(destination).fullPath }
   pendingSearch = request
@@ -157,7 +160,10 @@ watch(
   () => route.fullPath,
   (path) => {
     // The list reads the filter as soon as it mounts.
-    if (pendingSearch?.path === path) is.filter.name = pendingSearch.name
+    if (pendingSearch?.path === path) {
+      is.filter.name = pendingSearch.name
+      _name.value = pendingSearch.name
+    }
     pendingSearch = undefined
   },
   { flush: 'sync' }
@@ -463,6 +469,15 @@ watch(
                 <q-item-label>
                   {{ t('page.tradeList') }}
                 </q-item-label>
+              </q-item-section>
+            </q-item>
+            <q-item
+              v-ripple clickable exact-active-class="active"
+              :to="{ name: 'statistics', params: { lang: route.params.lang ?? null } }"
+              @click="rightDrawerOpen = false"
+            >
+              <q-item-section side>
+                <q-item-label>{{ t('page.statistics') }}</q-item-label>
               </q-item-section>
             </q-item>
             <q-item
@@ -784,6 +799,12 @@ watch(
                 :class="{ active: route.name === 'tradeList' }"
                 :label="t('page.tradeList')"
                 :to="{ name: 'tradeList', params: { lang: route.params.lang ?? null } }"
+              />
+              <q-btn
+                flat no-caps type="a" :ripple="false" class="no-hover"
+                :class="{ active: route.name === 'statistics' }"
+                :label="t('page.statistics')"
+                :to="{ name: 'statistics', params: { lang: route.params.lang ?? null } }"
               />
               <q-btn
                 flat
@@ -1162,6 +1183,7 @@ watch(
                 />
               </div>
               <RouterView v-if="route.name === 'itemInfo'" :filter="d4Filter" />
+              <RouterView v-else-if="route.name === 'statistics'" @search-listings="searchListings" />
               <RouterView v-else-if="renderPublicContent" />
               <q-no-ssr v-else>
                 <div v-if="gs.catalogFailed" class="q-pa-xl text-center" role="alert">
@@ -1287,6 +1309,12 @@ watch(
 
 .nav:deep(.q-btn.active .q-btn__content) {
   border-bottom-color: currentColor;
+}
+
+@media (min-width: 1101px) {
+  .header-center { flex-wrap: nowrap; }
+  .header-search { flex-shrink: 1; min-width: 0; }
+  .nav:deep(.q-btn) { padding-inline: clamp(6px, calc(3vw - 28px), 14px); white-space: nowrap; }
 }
 
 .view {

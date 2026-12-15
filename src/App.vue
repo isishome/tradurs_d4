@@ -119,6 +119,7 @@ const titleReactive = computed(() =>
   )
 )
 const descReactive = computed(() => {
+  if (route.name === 'statistics') return t('stats.description')
   if (route.name === 'knowledgeRuneword') return t('runewordKnowledge.description')
   if (route.name === 'knowledgeRuneRecipe') return t('runeUpgradeKnowledge.description')
   return t('seo.desc', 0, { locale: lang })

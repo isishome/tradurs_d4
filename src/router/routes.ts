@@ -18,6 +18,11 @@ const routes: RouteRecordRaw[] = [
         props: true
       },
       {
+        name: 'statistics',
+        path: 'statistics',
+        component: () => import('pages/TradeStatisticsPage.vue')
+      },
+      {
         name: 'awards',
         path: 'awards',
         component: () => import('pages/AwardsPage.vue')

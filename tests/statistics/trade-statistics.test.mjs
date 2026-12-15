@@ -1,0 +1,178 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { build } from 'esbuild'
+import { createPinia, setActivePinia } from 'pinia'
+import { createSSRApp } from 'vue'
+import { renderToString } from 'vue/server-renderer'
+import { createI18n } from 'vue-i18n'
+import { createMemoryHistory, createRouter } from 'vue-router'
+import { parse, compileScript } from 'vue/compiler-sfc'
+import { Quasar } from 'quasar'
+
+const source = readFileSync('src/pages/TradeStatisticsPage.vue', 'utf8')
+const compiled = compileScript(parse(source, { filename: 'TradeStatisticsPage.vue' }).descriptor, {
+  id: 'statistics', inlineTemplate: true, templateOptions: { ssr: true }
+})
+// Render the real page with memory routing and no HTTP or browser.
+await build({
+  stdin: { contents: compiled.content + `
+    export * from 'src/common/trade-statistics'
+    export { localDateTime as localRefreshTime } from 'src/utils/date-time'
+    export { useStatisticsStore }
+    export { default as ko } from 'src/i18n/ko'
+    export { default as en } from 'src/i18n/en'
+  `, resolveDir: process.cwd(), loader: 'ts' },
+  alias: { src: process.cwd() + '/src', stores: process.cwd() + '/src/stores', components: process.cwd() + '/src/components' },
+  bundle: true, platform: 'node', format: 'esm', outfile: 'tests/statistics/.generated/statistics.mjs',
+  external: ['vue', 'vue-router', 'pinia', 'vue-i18n', 'quasar'],
+  plugins: [{
+    name: 'test-catalog',
+    setup(b) {
+      b.onLoad({ filter: /\.vue$/ }, ({ path }) => ({
+        contents: compileScript(parse(readFileSync(path, 'utf8'), { filename: path }).descriptor, {
+          id: path, inlineTemplate: true, templateOptions: { ssr: true }
+        }).content, loader: 'ts'
+      }))
+      b.onResolve({ filter: /^(src\/common|stores\/(global|item)-store)$/ }, args => ({ path: args.path, namespace: 'stub' }))
+      b.onLoad({ filter: /.*/, namespace: 'stub' }, () => ({
+        contents: `
+          export const checkName = () => true
+          export const useGlobalStore = () => ({ catalogReady: true })
+          export const useItemStore = () => ({
+            findRune: () => ({ label: 'Bac', type: 'ritual' }),
+            findEquipClass: slot => slot === 'axe' ? { label: 'Axe', type: 'weapon' } : undefined,
+            findQuality: () => ({ label: 'Legendary' })
+          })
+        `
+      }))
+    }
+  }]
+})
+const { default: Page, useStatisticsStore, dailySeries, localRefreshTime, statisticsFilters, summarize, matchesProduct, ko, en } =
+  await import('./.generated/statistics.mjs')
+const sample = {
+  since: '2026-09-16', through: '2026-12-15', updatedAt: '2026-12-14T15:00:01Z', season: 16,
+  stale: false, markets: ['all', 's16'],
+  items: [{ product: 'rune:bac', completed: 8, direct: 7, samples: 5,
+    gold: { low: 200000, median: 300000, high: 400000 } }],
+  daily: [{ day: '2026-12-15', completed: 8 }]
+}
+
+test('KST calendar days, leap day, true zeroes and header totals', () => {
+  const values = dailySeries(sample)
+  assert.equal(values.length, 91)
+  assert.deepEqual(values[0], { day: '2026-09-16', completed: 0 })
+  assert.deepEqual(values.at(-1), sample.daily[0])
+  assert.equal(dailySeries({ ...sample, since: '2024-02-28', through: '2024-03-01' }).length, 3)
+  assert.deepEqual(summarize(sample.items), { completed: 8, direct: 7, others: 1 })
+})
+
+test('refresh follows the local time zone and DST independently of language and chart dates', () => {
+  const original = process.env.TZ
+  try {
+    process.env.TZ = 'Asia/Seoul'
+    assert.match(localRefreshTime(sample.updatedAt, 'en'), /Dec 15, 2026.*12:00/)
+    process.env.TZ = 'America/Los_Angeles'
+    assert.match(localRefreshTime(sample.updatedAt, 'ko'), /12월 14일.*7:00/)
+    assert.match(localRefreshTime(sample.updatedAt, 'en'), /Dec 14, 2026.*7:00/)
+    assert.match(localRefreshTime('2026-07-14T15:00:01Z', 'en'), /Jul 14, 2026.*8:00/)
+    assert.deepEqual(dailySeries(sample).at(-1), sample.daily[0])
+  } finally {
+    if (original === undefined) delete process.env.TZ
+    else process.env.TZ = original
+  }
+})
+
+test('filters fall back safely and product search ignores case, width and whitespace', () => {
+  assert.deepEqual(statisticsFilters({ period: '4m', market: ['all'], product: 'a/b' }),
+    { period: '3m', market: 'all', product: '' })
+  assert.ok(matchesProduct('Ｂａｃ Rune', 'bacrune'))
+  assert.ok(matchesProduct('상급 소굴 열쇠', '소굴열쇠'))
+})
+
+test('a late failure cannot hide the newer results', async () => {
+  setActivePinia(createPinia())
+  const stats = useStatisticsStore()
+  let fail
+  stats.$api = { get: (_, { params }) => params.market === 'all'
+    ? new Promise((resolve, reject) => { fail = reject }) : Promise.resolve({ data: sample }) }
+  const old = stats.load({})
+  await stats.load({ market: 's16' })
+  fail(new Error())
+  await old
+  assert.equal(stats.data.items[0].completed, 8)
+  assert.equal(stats.failed, false)
+  assert.equal(stats.loading, false)
+})
+
+test('a failed refresh preserves the same view but never presents it for a different market', async () => {
+  setActivePinia(createPinia())
+  const stats = useStatisticsStore()
+  stats.$api = { get: async () => ({ data: { ...sample } }) }
+  await stats.load({ market: 's16' })
+  stats.$api.get = async () => { throw new Error() }
+  await stats.load({ market: 's16' })
+  assert.equal(stats.data.stale, true)
+  assert.equal(stats.failed, false)
+  await stats.load({ market: 's15' })
+  assert.equal(stats.data, null)
+  assert.equal(stats.failed, true)
+})
+
+async function render(locale, query, data) {
+  const app = createSSRApp(Page)
+  const store = createPinia()
+  const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/statistics', component: Page, name: 'statistics' }] })
+  app.use(store).use(router).use(createI18n({ locale, messages: { ko, en }, legacy: false }))
+  await router.push({ name: 'statistics', query })
+  const stats = useStatisticsStore(store)
+  stats.$api = { get: async () => {
+    if (!data) throw new Error()
+    return { data }
+  } }
+  const ssrContext = { req: { headers: {} }, res: {} }
+  app.use(Quasar, {}, ssrContext)
+  await Page.preFetch({ store, ssrContext, currentRoute: router.currentRoute.value })
+  return { html: await renderToString(app), status: ssrContext.res.statusCode }
+}
+
+test('KO overview and EN item detail render a chart, labels and eligible prices', async () => {
+  const { html } = await render('ko', {}, sample)
+  assert.match(html, /datetime="2026-12-14T15:00:01Z"[^>]*>2026-12-14 15:00 UTC 갱신/)
+  assert.ok(html.includes('2026-09-16 – 2026-12-15 (UTC+9)'))
+  assert.match(html, /거래가 많았던 품목/)
+  assert.match(html, /Bac 룬/)
+  assert.equal(html.match(/class="bar"/g).length, 91)
+  const detail = await render('en', { market: 's16', product: 'rune:bac' }, sample)
+  assert.match(detail.html, /Updated 2026-12-14 15:00 UTC/)
+  assert.match(detail.html, /Bac Rune/)
+  assert.match(detail.html, /300K Gold/i)
+  assert.match(detail.html, /5 samples/)
+})
+
+test('equipment uses its class image and detail totals exclude other listings', async () => {
+  const axe = { product: 'gear:legendary:axe', completed: 2, direct: 1, samples: 0, gold: null }
+  const data = { ...sample, items: [...sample.items, axe] }
+  const list = await render('en', {}, data)
+  assert.match(list.html, /href="[^"]*product=gear(:|%3A)legendary(:|%3A)axe"/i)
+  assert.match(list.html, /aria-pressed="true"/)
+  const detail = await render('en', { product: axe.product }, data)
+  assert.ok(detail.html.includes('/images/items/weapon/axe/0.webp'))
+  assert.ok(detail.html.includes('Legendary Axe'))
+  assert.ok(detail.html.includes('Equipment prices vary'))
+  assert.deepEqual([...detail.html.matchAll(/<strong[^>]*>(\d+)<\/strong>/g)].map(m => m[1]), ['2', '1', '1'])
+  assert.ok(!detail.html.includes('Search listings'))
+})
+
+test('low samples, service failure and empty filters have distinct output', async () => {
+  const { html } = await render('ko', { market: 's16' }, {
+    ...sample, items: [{ ...sample.items[0], samples: 4, gold: null }]
+  })
+  assert.match(html, /표본 부족/)
+  const empty = await render('en', {}, { ...sample, items: [], daily: [] })
+  assert.match(empty.html, /No completed listings/)
+  const failed = await render('ko', {}, null)
+  assert.equal(failed.status, 503)
+  assert.match(failed.html, /다시 시도/)
+})

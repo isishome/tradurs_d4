@@ -59,6 +59,7 @@ export function publicPageUrls(route: PageRoute) {
       const query = page > 1 ? `?page=${page}` : ''
       return { ko: `${siteOrigin}/${query}`, en: `${siteOrigin}/en${query}` }
     }
+    case 'statistics':
     case 'awards':
     case 'support':
       path = `/${route.name}`

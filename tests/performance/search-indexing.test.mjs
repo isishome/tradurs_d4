@@ -34,6 +34,15 @@ axios.defaults.adapter = async config => {
     case '/account/messages/unread':
       data = { unread: 0 }
       break
+    case '/d4/trade-statistics':
+      if (config.params.period === '7d') throw new Error('statistics unavailable')
+      data = {
+        since: '2026-09-16', through: '2026-12-15', updatedAt: '2026-12-14T15:00:01Z', season: 16,
+        markets: ['all', 's16'], stale: false,
+        items: [{ product: 'rune:bac', completed: 7, direct: 4, samples: 0, gold: null }],
+        daily: [{ day: '2026-12-15', completed: 7 }]
+      }
+      break
     case '/d4/item': {
       const { itemId } = JSON.parse(config.data)
       itemQueries.push({ itemId, language: config.headers.get('Accept-Language') })
@@ -199,11 +208,27 @@ test('help and knowledge pages render public content and link to the intended ca
   assert.match(recipe.body, /href="\/en\/knowledge\/rune-recipes\/tir-eth"/)
 })
 
+test('public statistics render initial totals, canonical URLs and a retry on service failure', async () => {
+  for (const [path, lang, heading] of [['/statistics', 'ko', '거래 통계'], ['/en/statistics?market=s16', 'en', 'Trade Stats']]) {
+    const page = await get(path)
+    assert.equal(page.statusCode, 200)
+    assertCanonical(page.body, '/statistics', '/en/statistics', lang)
+    assert.ok(page.body.includes(heading))
+    assert.match(page.body, /datetime="2026-12-14T15:00:01Z"/)
+    assert.match(page.body, /2026-12-14 15:00 UTC/)
+    assert.ok(page.body.includes('2026-09-16 – 2026-12-15 (UTC+9)'))
+    assert.match(page.body, /<strong[^>]*>7(건)?<\/strong>/)
+  }
+  const failed = await get('/statistics?period=7d')
+  assert.equal(failed.statusCode, 503)
+  assert.match(failed.body, /다시 시도/)
+})
+
 test('deployed sitemap covers canonical knowledge pages and robots covers private routes', async () => {
   const readPublic = name => readFile(new URL(`../../dist/ssr/client/${name}`, import.meta.url), 'utf8')
   const [sitemap, robots] = await Promise.all([readPublic('sitemap.xml'), readPublic('robots.txt')])
   const routes = [
-    '/awards', '/support', '/knowledge/runewords', '/knowledge/rune-recipes',
+    '/awards', '/statistics', '/support', '/knowledge/runewords', '/knowledge/rune-recipes',
     ...legacyRunewords.map(({ key }) => `/knowledge/runewords/${key}`),
     ...runeUpgradeRecipes.map(({ key }) => `/knowledge/rune-recipes/${key}`)
   ]
