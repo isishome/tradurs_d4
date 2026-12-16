@@ -77,6 +77,24 @@ test('Hellfire Torch set-count lines match their own set ID in both languages (t
   assert.doesNotMatch(sql, /\b(?:DROP TABLE|DELETE|TRUNCATE|ALTER|INSERT INTO item_affixes|item_affix_values)\b/i)
 })
 
+test('set count and aspect lines from listings 265739 and 265598 keep separate values', () => {
+  const ko = '탈 라샤의 삼중 길 세트 개수가 +1 추가됩니다.'
+  const en = "+1 Set count to Tal Rasha's Threefold Way"
+  for (const [language, count, aspect, id, amount, min, max] of [
+    ['ko', ko, '감전 기술이 주는 피해가 160 [120 - 180] %[x] 증가하지만, 이 효과는 이후 적을 적중할 때마다 10%씩 감소합니다.', 2015, 160, 120, 180],
+    ['en', en, 'Your Shock Skills deal 160 [120 - 180] %[x] increased damage, but this bonus is reduced by 10% per subsequent hit.', 2015, 160, 120, 180],
+    ['ko', ko, '저지 불가 상태인 동안과 그 후 4초 동안, 이동 속도가 26.3 %[x] 증가하고 방해받지 않는 상태가 됩니다.', 2095, 26.3, 0, 0],
+    ['en', en, 'While Unstoppable and for 4 seconds after, you gain 26.3 %[x] increased Movement Speed and are Unhindered.', 2095, 26.3, 0, 0]
+  ]) {
+    const result = match([count, aspect], language)
+    assert.deepEqual(result.map(r => r.id), [1162, id])
+    assert.deepEqual(result[0].values, { returnValues: [], returnRangeValues: [] })
+    assert.deepEqual(result[1].values, {
+      returnValues: [amount], returnRangeValues: [{ min, max }]
+    })
+  }
+})
+
 test('iconic unique powers and DoT duration resolve to their own IDs (query task-csj-042)', () => {
   for (const [language, lines, id, values] of [
     ['ko', ['지속 피해 지속시간 +44% [30 - 50]%'], 1173, [44]],
