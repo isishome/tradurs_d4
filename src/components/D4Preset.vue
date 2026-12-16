@@ -96,13 +96,14 @@ watch(
       <div>
         {{ t('filter.preset') }}
       </div>
-      <q-icon class="icon" name="img:/images/icons/help.svg" size="19px">
-        <D4Tooltip>
-          <div style="max-width: 200px" class="text-caption break-keep">
-            {{ t('filter.presetDescription') }}
-          </div>
-        </D4Tooltip>
-      </q-icon>
+      <D4Tooltip
+        icon="img:/images/icons/help.svg"
+        :button-label="t('btn.helpFor', { topic: t('filter.preset') })"
+      >
+        <div style="max-width: 200px" class="text-caption break-keep">
+          {{ t('filter.presetDescription') }}
+        </div>
+      </D4Tooltip>
     </div>
     <div>
       <q-popup-proxy

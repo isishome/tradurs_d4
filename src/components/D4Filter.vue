@@ -292,18 +292,15 @@ defineExpose({
           <div>
             {{ t('filter.basic') }}
           </div>
-          <q-icon
+          <D4Tooltip
             v-if="as.signed"
-            class="icon"
-            name="img:/images/icons/help.svg"
-            size="19px"
+            icon="img:/images/icons/help.svg"
+            :button-label="t('btn.helpFor', { topic: t('filter.basic') })"
           >
-            <D4Tooltip>
-              <div style="max-width: 200px" class="text-caption break-keep">
-                {{ t('filter.basicDescription') }}
-              </div>
-            </D4Tooltip>
-          </q-icon>
+            <div style="max-width: 200px" class="text-caption break-keep">
+              {{ t('filter.basicDescription') }}
+            </div>
+          </D4Tooltip>
           <q-separator class="col" />
         </div>
       </q-item-label>
@@ -659,28 +656,32 @@ defineExpose({
             <div :id="titleId" class="text-h6 text-primary">
               {{ t('filter.advanced') }}
             </div>
-            <q-icon class="icon" name="img:/images/icons/help.svg" size="19px">
-              <D4Tooltip self="bottom left">
-                <div style="max-width: 240px">
-                  <div class="text-subtitle2 text-weight-bold">
-                    {{ t('filter.description.advanced') }}
-                  </div>
-                  <div class="text-center full-width">
-                    <img
-                      class="q-py-lg"
-                      :src="locale === 'ko' ? NotifyKo : NotifyEn"
-                      width="200"
-                    />
-                  </div>
-                  <ul
-                    class="text-caption text-weight-bold q-px-sm q-gutter-y-sm"
-                  >
-                    <li>{{ t('filter.description.advanced2') }}</li>
-                    <li>{{ t('filter.affixDescription') }}</li>
-                  </ul>
+            <D4Tooltip
+              icon="img:/images/icons/help.svg"
+              :button-label="t('btn.helpFor', { topic: t('filter.advanced') })"
+              keep
+              :offset="[0, 0]"
+            >
+              <div style="max-width: 240px">
+                <div class="text-subtitle2 text-weight-bold">
+                  {{ t('filter.description.advanced') }}
                 </div>
-              </D4Tooltip>
-            </q-icon>
+                <div class="text-center full-width">
+                  <img
+                    class="q-py-lg"
+                    :src="locale === 'ko' ? NotifyKo : NotifyEn"
+                    alt=""
+                    width="200"
+                  />
+                </div>
+                <ul
+                  class="text-caption text-weight-bold q-px-sm q-gutter-y-sm"
+                >
+                  <li>{{ t('filter.description.advanced2') }}</li>
+                  <li>{{ t('filter.affixDescription') }}</li>
+                </ul>
+              </div>
+            </D4Tooltip>
           </div>
           <div>
             <q-rating

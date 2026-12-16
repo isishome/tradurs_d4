@@ -58,9 +58,13 @@ locale.value = brLoc
   }
 }
 
-@media (hover: hover) {
-  .bw:deep(.btn) {
-    filter: none !important;
+@media (prefers-reduced-motion: reduce) {
+  .logo,
+  .letter {
+    animation: none;
+    transition: none;
+    opacity: 1;
+    transform: none;
   }
 }
 </style>

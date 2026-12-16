@@ -97,6 +97,15 @@ test('production SSR outputs the localized trade shell without catalog requests'
       assert.doesNotMatch(body, /q-spinner/)
     }
     for (const [index, locale] of ['ko', 'en'].entries()) {
+      const { $t } = apps[index].config.globalProperties
+      const actions = ['createListing', 'previousPage', 'nextPage', 'priceDetails', 'evaluationDetails']
+      assert.deepEqual(actions.map(key => $t('btn.' + key)), locale === 'ko'
+        ? ['아이템 등록', '이전 페이지', '다음 페이지', '가격 상세 보기', '거래 평가 보기']
+        : ['List an item', 'Previous page', 'Next page', 'View price details', 'View trade ratings'])
+      assert.equal($t('btn.helpFor', { topic: $t('filter.preset') }),
+        locale === 'ko' ? '필터 프리셋 도움말' : 'Help with Filter Preset')
+      assert.equal($t('btn.insertValue', { symbol: '{ x }' }),
+        locale === 'ko' ? '수치 입력란 { x } 추가' : 'Insert value field { x }')
       const image = `/images/season/016/season_emblem_${locale}.webp?v=2`
       assert.ok(html[index].includes(image))
       assert.ok(contexts[index]._meta.headTags.includes(`href="${image}"`))

@@ -313,36 +313,33 @@ const parsEvaluations = computed(() =>
           />
           <div v-else class="row items-start q-col-gutter-xs">
             <div>{{ status }}</div>
-            <q-icon
+            <D4Tooltip
               v-if="existsEvaluation"
-              class="icon"
-              name="img:/images/icons/evaluation.svg"
-              size="19px"
+              icon="img:/images/icons/evaluation.svg"
+              :button-label="t('btn.evaluationDetails')"
             >
-              <D4Tooltip>
-                <div class="text-overline text-weight-bold">
-                  {{
-                    parsEvaluations.length === 0
-                      ? t("offer.noManners")
-                      : t("complete.evaluate")
-                  }}
-                </div>
-                <div
-                  v-show="parsEvaluations.length > 0"
-                  class="break-keep text-caption"
-                >
-                  <ul class="evaluation">
-                    <li
-                      v-for="(evaluation, idx) of parsEvaluations"
-                      :key="idx"
-                      :class="{ 'text-negative': evaluation.type === '001' }"
-                    >
-                      {{ evaluation.label }}
-                    </li>
-                  </ul>
-                </div>
-              </D4Tooltip>
-            </q-icon>
+              <div class="text-overline text-weight-bold">
+                {{
+                  parsEvaluations.length === 0
+                    ? t("offer.noManners")
+                    : t("complete.evaluate")
+                }}
+              </div>
+              <div
+                v-show="parsEvaluations.length > 0"
+                class="break-keep text-caption"
+              >
+                <ul class="evaluation">
+                  <li
+                    v-for="(evaluation, idx) of parsEvaluations"
+                    :key="idx"
+                    :class="{ 'text-negative': evaluation.type === '001' }"
+                  >
+                    {{ evaluation.label }}
+                  </li>
+                </ul>
+              </div>
+            </D4Tooltip>
           </div>
         </div>
       </q-item-section>

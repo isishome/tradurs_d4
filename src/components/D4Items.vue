@@ -1495,6 +1495,7 @@ defineExpose({ copyItem, create, hideEditable, openOffers, hideOffers })
               <D4Btn
                 v-if="activatedItem.itemId"
                 :label="!$q.screen.lt.sm ? t('btn.moreActions') : ''"
+                :aria-label="t('btn.moreActions')"
                 :loading="activatedItem.loading"
                 :disable="disable || activatedItem.statusCode === '003'"
                 color="var(--q-secondary)"
@@ -1622,6 +1623,7 @@ defineExpose({ copyItem, create, hideEditable, openOffers, hideOffers })
               <div v-show="$q.screen.lt.sm" class="text-right">
                 <D4Btn
                   label="{ x }"
+                  :aria-label="t('btn.insertValue', { symbol: '{ x }' })"
                   round
                   :disable="disable"
                   color="var(--q-light-normal)"

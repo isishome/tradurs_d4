@@ -294,6 +294,13 @@ export default {
     noData: '차단된 사용자가 없습니다'
   },
   btn: {
+    createListing: '아이템 등록',
+    insertValue: '수치 입력란 {symbol} 추가',
+    previousPage: '이전 페이지',
+    nextPage: '다음 페이지',
+    helpFor: '{topic} 도움말',
+    priceDetails: '가격 상세 보기',
+    evaluationDetails: '거래 평가 보기',
     edit: '수정하기',
     cancel: '취소',
     add: '추가',

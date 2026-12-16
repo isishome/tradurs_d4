@@ -597,6 +597,7 @@ onUnmounted(() => {
     <div class="q-py-lg"></div>
     <D4Btn
       v-if="completeInfo && !is.detailError && !gs.catalogFailed"
+      :aria-label="t('page.tradeList')"
       round
       :to="{ name: 'tradeList', params: { lang: route.params.lang ?? null } }"
       class="sticky-btn"
@@ -608,7 +609,7 @@ onUnmounted(() => {
         width="20"
         height="20"
         class="invert"
-        alt="Tradurs List Icon"
+        alt=""
       />
     </D4Btn>
   </div>

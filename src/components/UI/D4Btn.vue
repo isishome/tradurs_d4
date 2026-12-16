@@ -7,6 +7,7 @@ import { useI18n } from 'vue-i18n'
 interface IProps {
   type?: 'button' | 'submit' | 'reset'
   label?: string
+  ariaLabel?: string
   color?: string
   dialogAction?: 'primary' | 'secondary'
   textColor?: string
@@ -74,9 +75,9 @@ const click = () => {
     <div v-show="!loading" class="btn-wrap" :class="{ frame: !round }">
       <button
         :type="type"
-        :aria-label="dialogAction ? label : 'Tradurs Button'"
-        :disabled="!!dialogAction && (disable || loading || progress)"
-        :aria-busy="dialogAction && (loading || progress) ? true : undefined"
+        :aria-label="ariaLabel || label"
+        :disabled="disable || loading || progress"
+        :aria-busy="loading || progress || undefined"
         class="btn row items-center no-wrap all-pointer-events"
         :class="[
           { round },
@@ -152,6 +153,11 @@ const click = () => {
 
 .body--dark .btn {
   filter: brightness(140%);
+}
+
+.btn:focus-visible {
+  outline: 2px solid var(--q-primary);
+  outline-offset: 2px;
 }
 
 .btn.non-label {

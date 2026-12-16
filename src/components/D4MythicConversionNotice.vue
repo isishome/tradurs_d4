@@ -5,18 +5,19 @@ const { t } = useI18n({ useScope: 'global' })
 </script>
 
 <template>
-  <q-icon class="icon" name="img:/images/icons/help.svg" size="19px">
-    <D4Tooltip>
-      <div class="text-caption mythic-conversion-tooltip">
-        <div class="text-weight-bold">
-          {{ t('season15.mythicConversion.title') }}
-        </div>
-        <div>
-          {{ t('season15.mythicConversion.description') }}
-        </div>
+  <D4Tooltip
+    icon="img:/images/icons/help.svg"
+    :button-label="t('season15.mythicConversion.title')"
+  >
+    <div class="text-caption mythic-conversion-tooltip">
+      <div class="text-weight-bold">
+        {{ t('season15.mythicConversion.title') }}
       </div>
-    </D4Tooltip>
-  </q-icon>
+      <div>
+        {{ t('season15.mythicConversion.description') }}
+      </div>
+    </div>
+  </D4Tooltip>
 </template>
 
 <style scoped>

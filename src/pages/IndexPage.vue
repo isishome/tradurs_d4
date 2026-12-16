@@ -934,6 +934,7 @@ onMounted(() => {
         >
           <D4Btn
             data-cy="create-item-button"
+            :aria-label="t('btn.createListing')"
             round
             @click="create"
             color="var(--q-secondary)"
@@ -946,16 +947,17 @@ onMounted(() => {
               width="24"
               height="24"
               class="invert"
-              alt="Tradurs Add Icon"
+              alt=""
             />
           </D4Btn>
         </div>
-        <D4Btn v-else style="visibility: hidden" />
+        <D4Btn v-else disable style="visibility: hidden" />
       </div>
       <div class="row q-gutter-xs items-center paging">
         <D4Btn
           round
           @click="move(-1)"
+          :aria-label="t('btn.previousPage')"
           color="var(--q-light-magic)"
           :disable="!over || disable"
           :shadow="!$q.dark.isActive"
@@ -965,12 +967,13 @@ onMounted(() => {
             width="24"
             height="24"
             class="invert"
-            alt="Tradurs Prev Icon"
+            alt=""
           />
         </D4Btn>
         <D4Btn
           round
           @click="move(1)"
+          :aria-label="t('btn.nextPage')"
           color="var(--q-light-magic)"
           :disable="!more || disable"
           :shadow="!$q.dark.isActive"
@@ -980,7 +983,7 @@ onMounted(() => {
             width="24"
             height="24"
             class="invert"
-            alt="Tradurs Next Icon"
+            alt=""
           />
         </D4Btn>
       </div>

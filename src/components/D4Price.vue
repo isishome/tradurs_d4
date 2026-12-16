@@ -465,7 +465,7 @@ watch(
           <div>x</div>
           <div>{{ data.quantity }}</div>
         </template>
-        <D4Tooltip padding="sm" :dark="dark">
+        <D4Tooltip padding="sm" :dark="dark" :button-label="t('btn.priceDetails')">
           <div class="break-keep text-caption" style="max-width: 160px">
             <div class="column no-wrap items-center">
               <div>

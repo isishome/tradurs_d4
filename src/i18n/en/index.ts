@@ -299,6 +299,13 @@ export default {
     noData: 'No users are blocked'
   },
   btn: {
+    createListing: 'List an item',
+    insertValue: 'Insert value field {symbol}',
+    previousPage: 'Previous page',
+    nextPage: 'Next page',
+    helpFor: 'Help with {topic}',
+    priceDetails: 'View price details',
+    evaluationDetails: 'View trade ratings',
     edit: 'Edit',
     cancel: 'Cancel',
     add: 'Add',
