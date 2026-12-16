@@ -67,6 +67,32 @@ test('a listing with an empty raw name resolves to the loaded language dictionar
   }
 })
 
+test('a completed Eternal listing resolves the same legacy item in either catalog language', async () => {
+  // The detail summary can receive the original name before the catalog loads.
+  const listing = {
+    itemId: '263074', statusCode: '001', ladder: false, hardcore: false,
+    name: '레오릭의 왕관', fixedItemId: 326, quality: 'unique', itemTypeValue1: 'helm',
+    affixes: [{ affixId: 3303, affixValues: [{ value: 47, min: 35, max: 50 }] }]
+  }
+  for (const [lang, label] of [['ko', '레오릭의 왕관'], ['en', "Leoric's Crown"]]) {
+    const fixed = { value: 326, sort: 210, quality: 'unique', equipmentClass: 'helm', label }
+    const { global, items } = setup({ async get(url) {
+      if (url.endsWith('/fixed-items')) return { data: [fixed] }
+      return { data: url.endsWith('/base') ? {} : [] }
+    } })
+    const original = structuredClone(listing)
+    assert.equal(items.findItemName(listing), listing.name)
+    await global.loadCatalog(lang)
+    assert.equal(items.findItemName(listing), label)
+    const item = items.findFixedItem(listing)
+    assert.equal(item.sort, 210)
+    const image = new URL(`../../public/images/items/fixed/${item.quality}-${item.sort}.webp`, import.meta.url)
+    assert.equal(readFileSync(image).toString('ascii', 8, 12), 'WEBP')
+    assert.equal(items.findFixedItem({ ...listing, itemTypeValue1: 'ring' }), undefined)
+    assert.deepEqual(listing, original)
+  }
+})
+
 test('catalog gates listing display while a pending recommendation does not', async () => {
   const catalog = deferred(), reward = deferred()
   let committed = false
