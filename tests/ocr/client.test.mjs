@@ -64,4 +64,5 @@ test('idle successful worker is released', async () => {
 test('normalization preserves value signs, line boundaries and account-bound markers', () => {
   assert.equal(normalizeOcrText('◇ 공격  속도 +25.0% [20 − 30]%\r\n\r\n계정 귀속', 'ko'), '공격 속도 +25.0% [20 - 30]%\n계정 귀속')
   assert.equal(normalizeOcrText('◆ +2 Ranks\nAccount Bound\n40%[x]', 'en'), '+2 Ranks\nAccount Bound\n40%[x]')
+  assert.equal(normalizeOcrText('x 물리 피해 +7%[x]\n[7 - 10]%\n계정 귀속', 'ko'), '물리 피해 +7%[x]\n[7 - 10]%\n계정 귀속')
 })

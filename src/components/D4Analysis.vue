@@ -13,6 +13,7 @@ import { type ILabel, useItemStore } from 'src/stores/item-store'
 import { Item } from 'src/types/item'
 import CompareWorker from 'src/common/worker?worker'
 import { similarity } from 'src/common/similarity'
+import { conditionalLines } from 'src/common/affix-matcher'
 import { CompareParams, type Result } from 'src/common/worker'
 import type Cropper from 'cropperjs'
 
@@ -62,6 +63,7 @@ const terminate = () => {
 onBeforeUnmount(terminate)
 
 let plainText: string
+let reviewLines: string[] = []
 let restrictionsPhase: string[]
 let cropper: Cropper
 const cutoffSim = 0.6
@@ -112,6 +114,14 @@ const endScan = () => {
     showProgress.value = false
 
     emit('end', item)
+    if (reviewLines.length) {
+      $q.dialog({
+        title: t('analyze.reviewTitle'),
+        message: [t('analyze.reviewConditional'), '', ...reviewLines].join('\n'),
+        style: 'white-space: pre-line; overflow-wrap: anywhere',
+        ok: { label: t('btn.confirm'), color: 'primary', unelevated: true }
+      })
+    }
   }, timeout)
 }
 
@@ -186,6 +196,10 @@ const checkInfo = (textArray: string[]) => {
   )
 
   if (indexQuality === -1) return failedScan(t('analyze.qualityNotFound'))
+
+  // The tier can wrap onto its own line above "Legendary Gloves".
+  const horadric = /호라드림|horadric/i.test(textArray[indexQuality]) ||
+    /^(?:선조\s*|ancestral\s*)?(?:호라드림|horadric)$/i.test(textArray[indexQuality - 1] ?? '')
 
   const qualityPhase = textArray
     .slice(indexQuality, indexQuality + 5)
@@ -378,7 +392,13 @@ const checkInfo = (textArray: string[]) => {
 
   if (indexLost !== -1) textArray.splice(indexLost, textArray.length)
 
-  let tArray = textArray
+  const excluded = conditionalLines({
+    target: textArray,
+    setNames: is.setGroups.data.map(group => group.label),
+    horadric: horadric && ['weapon', 'armor'].includes(item.itemType)
+  })
+  reviewLines = excluded.map(i => textArray[i])
+  const tArray = textArray
     .map((ta: string) =>
       ta
         .replace(/ /g, '')
@@ -388,11 +408,10 @@ const checkInfo = (textArray: string[]) => {
         .replace(/[%]{2,}/g, '%')
         .replace(/\]1/g, ']')
     )
-    .filter((ta) => !!ta.trim())
 
   setTimeout(() => {
     checkedItem.value.push('info')
-    checkProperties(tArray).catch(() => failedScan(t('analyze.failedAnalyze')))
+    checkProperties(tArray, excluded).catch(() => failedScan(t('analyze.failedAnalyze')))
   }, timeout)
 }
 
@@ -402,7 +421,7 @@ const affixCandidates = () => {
     ['standard', 'socket'].includes(a.type) || fixed.affixes?.includes(a.value as number))
 }
 
-const checkProperties = async (tArray: string[]) => {
+const checkProperties = async (tArray: string[], excluded: number[]) => {
   currentCheck.value = 'properties'
   const fixed = is.fixedItems.data.find(fi => fi.value === item.fixedItemId)
   const equip = is.findEquipClass(item.itemTypeValue1)
@@ -410,24 +429,26 @@ const checkProperties = async (tArray: string[]) => {
   const data = await compare({
     standard: is.properties.data.filter(p => propertyIds.has(p.value as number)),
     propertyAffixes: affixCandidates(),
-    target: tArray, cutoffSim, cutoffDis, layer: 3, phase
+    target: tArray, excluded, cutoffSim, cutoffDis, layer: 3, phase
   })
   item.properties = data.map(r => ({
     valueId: uid(), propertyId: r.id, propertyValues: r.values.returnValues, action: 2
   }))
-  // Remove only recognized implicit lines; preserve the rolled affixes and sockets.
-  for (const r of [...data].reverse()) tArray.splice(r.index, r.len)
+  // Keep line numbers stable and prevent matches across an implicit or skipped roll.
+  for (const r of data) {
+    for (let i = r.index; i < r.index + r.len; i++) excluded.push(i)
+  }
   setTimeout(() => {
     checkedItem.value.push('properties')
-    checkAffixes(tArray).catch(() => failedScan(t('analyze.failedAnalyze')))
+    checkAffixes(tArray, excluded).catch(() => failedScan(t('analyze.failedAnalyze')))
   }, timeout)
 }
 
-const checkAffixes = async (tArray: string[]) => {
+const checkAffixes = async (tArray: string[], excluded: number[]) => {
   currentCheck.value = 'affixes'
   const standard = affixCandidates()
   const data = await compare({
-    standard, target: tArray, cutoffSim, cutoffDis, layer: 10, phase
+    standard, target: tArray, excluded, cutoffSim, cutoffDis, layer: 10, phase
   })
   // A catalog describes possible/default rolls; it is not OCR evidence.
   item.affixes = data.map((r: Result) => ({
@@ -451,6 +472,7 @@ const checkRestrictions = async () => {
       const data = await compare({
         standard: is.restrictions.data,
         target: restrictionsPhase,
+        excluded: [],
         cutoffSim,
         cutoffDis,
         layer: 3,
@@ -770,6 +792,9 @@ const beforeHideDropBox = () => {
         </div>
       </template>
       <template #middle>
+        <div class="q-px-md q-py-sm text-caption break-keep">
+          {{ t('analyze.cropHint') }}
+        </div>
         <div class="crop-area">
           <img ref="cropImage" :src="cropBox.origin" />
           <q-inner-loading :showing="cropBox.loading">

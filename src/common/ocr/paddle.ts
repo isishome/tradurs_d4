@@ -73,7 +73,10 @@ export function normalizeOcrText(text: string, language: OcrLanguage): string {
   return text.normalize('NFKC')
     .replace(/[−–—]/g, '-')
     .replace(/\r\n?/g, '\n')
-    .replace(new RegExp(`[^0-9%${letters}\\/\\+\\.\\[\\]\\-\\,\\:\\n\\(\\) ]`, 'g'), '')
+    // Retain multiplier brackets even when Latin letters are filtered out.
+    .replace(/\[ *[xX×] *\]/g, '[x]')
+    .replace(new RegExp(`\\[x\\]|[^0-9%${letters}\\/\\+\\.\\[\\]\\-\\,\\:\\n\\(\\) ]`, 'g'),
+      token => token === '[x]' ? token : '')
     .split('\n')
     .map(line => line.replace(/ {2,}/g, ' ').trim())
     .filter(Boolean)

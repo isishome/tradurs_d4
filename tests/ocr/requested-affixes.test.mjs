@@ -2,16 +2,118 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { readCatalog } from '../../../query/d4/docs/verification/affix-audit/catalog.mjs'
-import { matchTooltip } from './.generated/matcher.mjs'
+import { conditionalLines, matchProperties, matchTooltip } from './.generated/matcher.mjs'
 
 const catalog = await readCatalog()
-function match(lines, language = 'ko') {
+function match(lines, language = 'ko', options = {}) {
   return matchTooltip({
     standard: catalog.filter(r => r.language === language).map(r => ({ value: r.id, label: r.label })),
     target: lines, phase: language === 'ko' ? '가-힣' : 'a-z',
-    cutoffDis: 3, cutoffSim: 0.6, layer: 10
+    cutoffDis: 3, cutoffSim: 0.6, layer: 10, ...options
   })
 }
+
+const label = (id, language, value) =>
+  catalog.find(r => r.id === id && r.language === language).label.replace('{x}', value)
+
+for (const [id, effect, headings] of [
+  [121, '하수인공격력+8%[][7-10]%', ['바퇴마의결여다니는손길:', '바토마의결어다니는손길:', '학토마의결여다니는손길:']],
+  [66, '물리피해+7%[][7-10]%', ['다도마의절어타니는손질:', '다털마의걸어다니는손질:', '다도마의결어타니는손질:']]
+]) {
+  test(`Horadric OCR keeps ordinary ${id} and Starlight, skipping only the conditional roll`, () => {
+    const ordinary = label(id, 'ko', '12')
+    const aspect = label(2048, 'ko', '25 [20 - 30]')
+    for (const heading of ['라트마의 걸어다니는 손길:', ...headings]) {
+      const result = match([ordinary, heading, effect, aspect, '빈 홈'])
+      assert.deepEqual(result.map(r => [r.id, r.index, ...r.values.returnValues]),
+        [[id, 0, 12], [2048, 3, 25], [1, 4]], heading)
+      assert.deepEqual(result[1].values.returnRangeValues, [{ min: 20, max: 30 }])
+    }
+  })
+}
+
+test('set headings and conditional rolls stay together across OCR line breaks in both languages', () => {
+  for (const language of ['ko', 'en']) {
+    const ko = language === 'ko'
+    const title = ko ? '라트마의 걸어다니는 손길' : "Rathma's Waking Touch"
+    const effect = ko ? '물리 피해 +9.5%[x]' : '+9.5%[x] Physical Damage'
+    const range = '[6 - 12]%'
+    const aspect = label(2048, language, '25 [20 - 30]')
+    for (const lines of [
+      [title, effect, range], [title + ': ' + effect, range],
+      [title + ':', ko ? '물리 피해' : '+9.5%[x]', ko ? '+9.5%[x]' : 'Physical Damage', range],
+      [title + ':', ko ? '물리 피해 +9.5%[x][6-' : '+9.5%[x][6-', ko ? '12]%' : '12]% Physical Damage']
+    ]) {
+      assert.deepEqual(conditionalLines({ target: [...lines, aspect], setNames: [title] }),
+        lines.map((_, i) => i), lines.join('/'))
+      const result = match([...lines, aspect], language)
+      assert.deepEqual(result.map(r => [r.id, r.index, ...r.values.returnValues]), [[2048, lines.length, 25]], lines.join('/'))
+      assert.deepEqual(result[0].values.returnRangeValues, [{ min: 20, max: 30 }])
+    }
+  }
+})
+
+test('ordinary rolls and fixed set count are independent of a cropped Horadric effect', () => {
+  for (const language of ['ko', 'en']) {
+    const ko = language === 'ko'
+    const ordinary = [1149, 121, 66].map(id => label(id, language, '12'))
+    const physical = ko ? '물리 피해 +7%[x] [7 - 10]%' : '+7%[x] [7 - 10]% Physical Damage'
+    const minion = ko ? '하수인 공격력 +8%[x] [7 - 10]%' : '+8%[x] [7 - 10]% Minion Damage'
+    const aspect = label(2048, language, '25 [20 - 30]')
+    for (const effect of [physical, minion]) {
+      const result = match([...ordinary, effect, aspect], language, { horadric: true })
+      assert.deepEqual(result.map(r => [r.id, ...r.values.returnValues]), [[1149], [121, 12], [66, 12], [2048, 25]])
+    }
+    // With no heading or gear evidence, an isolated multiplier cannot identify the source.
+    assert.equal(match([physical], language)[0].id, 66)
+    assert.equal(match([ko ? '각인:' : 'Imprinted:', ordinary[2]], language)[0].id, 66)
+    const skill = label(993, language, '15')
+    assert.deepEqual(match([skill, aspect], language, { horadric: true }).map(r => r.id), [993, 2048])
+    const cropped = [ko ? '어다니는 손길:' : 'Waking Touch:', physical.replace('[x]', ''), skill]
+    assert.deepEqual(conditionalLines({ target: cropped, horadric: true }), [0, 1])
+  }
+})
+
+test('the review and both matching passes share line boundaries, even inside a potential match', () => {
+  const target = ['방어도 798', '최대', '라트마의 걸어다니는 손길:', '물리 피해 +7%[x]', '[7 - 10]%', '생명력 +1404', '빈 홈']
+  const standard = [{ value: 15, label: '방어도 {x}' }, { value: 16, label: '물리 피해 +{x}%' }]
+  const propertyAffixes = [
+    { value: 1, label: '빈 홈' }, { value: 66, label: '물리 피해 +{x}%' },
+    { value: 105, label: '최대 생명력 +{x}' },
+    { value: 9999, label: '최대 라트마의 걸어다니는 손길 물리 피해 +{x}%' }
+  ]
+  const params = { standard, target, propertyAffixes, phase: '가-힣', cutoffSim: 0.6, cutoffDis: 3, layer: 10 }
+  const excluded = conditionalLines(params)
+  assert.deepEqual(excluded, [2, 3, 4])
+  assert.deepEqual(matchProperties(params).map(r => r.id), [15])
+  assert.deepEqual(matchTooltip({ ...params, standard: propertyAffixes, excluded: [0, ...excluded] })
+    .map(r => r.id), [1])
+})
+
+test('a wrapped English set effect ends before the next ordinary roll and aspect', () => {
+  const target = ['Applied Alchemy:', '13% [8 - 13]% to Spawn Stun', 'Grenades after Casting Non-Trap',
+    'skills.', '+12% Physical Damage', label(2048, 'en', '25 [20 - 30]')]
+  const setNames = ['Applied Alchemy']
+  assert.deepEqual(conditionalLines({ target, setNames }), [0, 1, 2, 3])
+  assert.deepEqual(conditionalLines({ target: [...target.slice(0, 2), 'Empty Socket'], setNames }), [0, 1])
+  assert.deepEqual(match(target, 'en', { setNames }).map(r => [r.id, ...r.values.returnValues]),
+    [[66, 12], [2048, 25]])
+})
+
+test('torch aliases and extra charm sentences are never treated as conditional rolls', () => {
+  const extra = '고유 부적을 추가로 1개 장착할 수 있습니다.'
+  for (const [name, id] of [['흐릿해지는 칼날의 법도', 1156], ['이름 없는 자의 의례', 1171], ['케인의 날뛰는 번개', null]]) {
+    const count = name + ' 세트 개수가 +1 추가됩니다.'
+    const ordinary = '물리 피해 +7%'
+    const separate = match([count, extra, ordinary])
+    assert.deepEqual(separate.map(r => [r.id, ...r.values.returnValues]), id ? [[id], [66, 7]] : [[66, 7]])
+    const target = [count + ' ' + extra, ordinary]
+    assert.deepEqual(conditionalLines({ target, setNames: [name], horadric: true }), [])
+    const joined = match(target)
+    assert.deepEqual(joined.at(-1).values.returnValues, [7])
+    assert.ok(joined.every(r => r.id === 66 || (r.id === id && !r.values.returnValues.length)))
+  }
+})
 
 test('Wrath per ten kills is a normal affix; ten never becomes the resource roll', () => {
   for (const [language, text, amount] of [
