@@ -1,4 +1,5 @@
 import type { LocationQuery } from 'vue-router'
+import { foldAccents } from './item-name'
 
 export interface TradeSummary {
   product: string
@@ -47,6 +48,6 @@ export function summarize(items: TradeSummary[]) {
 }
 
 export function matchesProduct(label: string, query: string) {
-  const normalize = (s: string) => s.normalize('NFKC').toLowerCase().replace(/\s+/g, '')
+  const normalize = (s: string) => foldAccents(s.normalize('NFKC')).toLowerCase().replace(/\s+/g, '')
   return normalize(label).includes(normalize(query))
 }

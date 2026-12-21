@@ -7,7 +7,8 @@ import { useI18n } from 'vue-i18n'
 import { useGlobalStore } from 'src/stores/global-store'
 import { useAccountStore } from 'stores/account-store'
 import { useItemStore } from 'stores/item-store'
-import { checkName, scrollPosDirect } from 'src/common'
+import { scrollPosDirect } from 'src/common'
+import { checkSearchName } from 'src/common/item-name'
 
 import type D4FilterComponent from 'components/D4Filter.vue'
 const D4Filter = defineAsyncComponent(() => import('components/D4Filter.vue'))
@@ -136,7 +137,7 @@ const search = async (event: KeyboardEvent) => {
   if (event.isComposing || event.keyCode === 229 || event.repeat) return
 
   const name = _name.value
-  if (name && !checkName(name)) return
+  if (name && !checkSearchName(name)) return
 
   if (isTradeList.value) {
     is.filter.name = name
@@ -148,7 +149,7 @@ const search = async (event: KeyboardEvent) => {
 }
 
 const searchListings = async (name: string) => {
-  if (!name.trim() || !checkName(name)) return
+  if (!name.trim() || !checkSearchName(name)) return
   const destination = { name: 'tradeList', params: { lang: route.params.lang ?? null } }
   const request = { name, path: router.resolve(destination).fullPath }
   pendingSearch = request
@@ -761,7 +762,7 @@ watch(
               v-model="_name"
               :label="searchName"
               :disable="isTradeList && filterLoading"
-              :rules="[(val: string) => !!!val || checkName(val) || '']"
+              :rules="[(val: string) => !!!val || checkSearchName(val) || '']"
               enterkeyhint="search"
               @keydown.enter="search"
             >

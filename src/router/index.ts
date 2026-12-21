@@ -1,4 +1,5 @@
 import { defineRouter as route } from '#q-app'
+import { watch } from 'vue'
 import {
   createMemoryHistory,
   createRouter,
@@ -9,6 +10,7 @@ import routes from './routes'
 import { useGlobalStore } from 'src/stores/global-store'
 import { useAccountStore } from 'src/stores/account-store'
 import { useItemStore } from 'stores/item-store'
+import { useStatisticsStore } from 'stores/statistics-store'
 import { initMessenger } from 'src/sockets/messenger'
 import { hasKnownPageParams, tradePage } from './public-pages'
 
@@ -37,6 +39,20 @@ export default route(function (
       if (import.meta.env.QUASAR_SERVER) return
       if (!!history.state.noScrollTop) return
       else if (!!history.state.scrollTop) return { left: 0, top: 0 }
+
+      // The ranking has no height until the overview request finishes.
+      if (savedPosition && to.name === 'statistics' && !to.query.product && from.name === 'statistics' && from.query.product) {
+        const stats = useStatisticsStore(store)
+        if (stats.loading) {
+          return new Promise<typeof savedPosition | false>(resolve => {
+            const stop = watch(() => stats.loading, loading => {
+              if (loading) return
+              stop()
+              resolve(Router.currentRoute.value === to ? savedPosition : false)
+            }, { flush: 'post' })
+          })
+        }
+      }
 
       return savedPosition || { left: 0, top: 0 }
     },

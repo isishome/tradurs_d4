@@ -19,10 +19,10 @@ import D4Btn from 'components/UI/D4Btn.vue'
 import D4Separator from 'components/D4Separator.vue'
 import { useGlobalStore } from 'stores/global-store'
 import { useItemStore } from 'stores/item-store'
-import { checkName } from 'src/common'
+import { checkSearchName } from 'src/common/item-name'
 import { itemImgs } from 'src/common/items'
 import { formatGoldCompact } from 'src/utils/price'
-import { dailySeries, matchesProduct, statisticsFilters, summarize, type TradeSummary } from 'src/common/trade-statistics'
+import { dailySeries, matchesProduct, statisticsFilters, summarize } from 'src/common/trade-statistics'
 
 defineEmits<{ 'search-listings': [name: string] }>()
 const { t, locale } = useI18n({ useScope: 'global' })
@@ -42,6 +42,7 @@ const query = ref('')
 const category = ref('all')
 const limit = ref(12)
 const number = (n: number) => n.toLocaleString(locale.value)
+const sampleCount = (n: number) => t('stats.sample', { n: number(n) }, n)
 const amount = (n: number) => formatGoldCompact(n, locale.value) + ' ' + t('item.gold')
 const reload = () => stats.load(route.query)
 
@@ -98,10 +99,21 @@ function marketLabel(key: string) {
   return label + ' · ' + t(hc ? 'item.hardcore' : 'item.softcore')
 }
 
-function identify(row: TradeSummary) {
-  const [kind, key, slot] = row.product.split(':')
+const sharedNames = computed(() => {
+  const seen = new Set<string>()
+  const duplicates = new Set<string>()
+  for (const item of catalog.fixedItems.data) {
+    if (seen.has(item.label)) duplicates.add(item.label)
+    seen.add(item.label)
+  }
+  return duplicates
+})
+
+function identify(product: string) {
+  const [kind, key, slot] = product.split(':')
   let label: string | undefined
   let searchName: string | undefined
+  let fullName: string | undefined
   let image = ''
   let quality = 'unique'
   let group = 'gear'
@@ -116,11 +128,12 @@ function identify(row: TradeSummary) {
     }
   } else if (kind === 'gem') {
     group = 'gem'
-    label = catalog.findGem(key)?.label
-    if (label) {
+    const gem = catalog.findGem(key)
+    if (gem) {
+      label = gem.label
       image = 'inventory/gem/' + key
-      const qualityName = catalog.findGem(key)?.qualityName
-      if (qualityName) searchName = label.replace(qualityName, '').trim()
+      // Listing search indexes the base gem name followed by its grade.
+      if (gem.qualityName) searchName = label.replace(gem.qualityName, '').trim() + ' ' + gem.qualityName
     }
   } else if (supplies.includes(kind)) {
     group = 'supplies'
@@ -139,11 +152,19 @@ function identify(row: TradeSummary) {
   } else if (kind === 'fixed') {
     const item = catalog.fixedItems.data.find(f => f.value === Number(key))
     label = item?.label
+    if (label && item?.equipmentClass && sharedNames.value.has(label)) {
+      const equipment = catalog.findEquipClass(item.equipmentClass)
+      if (equipment) {
+        searchName = label
+        label += ' (' + equipment.label + ')'
+      }
+    }
     if (item?.sort != null && item.quality) {
       image = 'fixed/' + item.quality + '-' + item.sort
       quality = item.quality
     }
   } else if (kind === 'aspect') {
+    group = 'aspect'
     label = catalog.findAspect(Number(key))?.aspectName
     if (label) image = 'aspect/legendary/' + key
   } else if (kind === 'gear') {
@@ -151,34 +172,64 @@ function identify(row: TradeSummary) {
     if (equipment) {
       const grade = catalog.findQuality(key)
       label = [grade?.label, equipment.label].filter(Boolean).join(' ')
+      if (grade?.fullName) fullName = grade.fullName + ' ' + equipment.label
       if (itemImgs[equipment.type]?.[slot] > 0) image = equipment.type + '/' + slot + '/0'
       if (grade) quality = key
     }
   } else group = 'other'
   const needle = searchName || label
   return {
-    ...row, group, quality, label: label || t('stats.other'),
+    group, quality, label, fullName,
     image: image ? '/images/items/' + image + '.webp' : '/images/unknown.webp',
-    search: needle && kind !== 'gear' && checkName(needle) ? needle : ''
+    search: needle && kind !== 'gear' && checkSearchName(needle) ? needle : ''
   }
 }
-const records = computed(() => data.value?.items.map(identify) ?? [])
+const records = computed(() => data.value?.items.map(row => {
+  const item = identify(row.product)
+  return { ...row, ...item, label: item.label || t('stats.other') }
+}) ?? [])
 const selected = computed(() => records.value.find(r => r.product === filters.value.product))
 const totals = computed(() => summarize(selected.value ? [selected.value] : data.value?.items ?? []))
 const days = computed(() => data.value ? dailySeries(data.value) : [])
+const ticks = computed(() => {
+  const last = days.value.length - 1
+  const steps = last <= 6 ? last : 4
+  return Array.from({ length: steps + 1 }, (_, i) => {
+    const index = Math.round(i * last / (steps || 1))
+    return { column: index + 1, label: days.value[index].day.slice(5) }
+  })
+})
 const peak = computed(() => days.value.reduce((a, b) => b.completed > a.completed ? b : a, { completed: 0, day: '' }))
 const activeDay = ref('')
 const highlight = computed(() => days.value.find(d => d.day === activeDay.value) ?? peak.value)
+function pointToDay(event: PointerEvent) {
+  if (!event.isPrimary) return
+  const { left, width } = (event.currentTarget as HTMLElement).getBoundingClientRect()
+  const count = days.value.length
+  const index = Math.floor((event.clientX - left) * count / width)
+  activeDay.value = days.value[Math.max(0, Math.min(index, count - 1))]?.day ?? ''
+}
 const categories = computed(() => [
   { value: 'all', label: t('stats.categories') },
   ...[...new Set(records.value.map(r => r.group))].map(value => ({ value, label: t('stats.' + value) }))
 ])
 const results = computed(() => records.value.filter(r =>
-  (category.value === 'all' || r.group === category.value) && matchesProduct(r.label, query.value)))
-const onlyGear = computed(() => results.value.length > 0 && results.value.every(r => r.group === 'gear'))
+  (category.value === 'all' || r.group === category.value) &&
+  (matchesProduct(r.label, query.value) || (r.fullName && matchesProduct(r.fullName, query.value)))))
+const countOnlyNote = computed(() => {
+  const group = results.value[0]?.group
+  if ((group === 'gear' || group === 'aspect') && results.value.every(r => r.group === group)) {
+    return t(group === 'gear' ? 'stats.gearPrice' : 'stats.aspectPrice')
+  }
+  return ''
+})
 const showPrice = computed(() => filters.value.market !== 'all' && !filters.value.market.startsWith('unknown'))
 const empty = computed(() => filters.value.product ? !selected.value : !data.value?.items.length)
-const priceHint = (group: string) => t(['gear', 'other'].includes(group) ? 'stats.varies' : 'stats.few')
+const emptyProduct = computed(() => filters.value.product && gs.catalogReady ? identify(filters.value.product).label : '')
+const priceHint = (group: string) => {
+  if (group === 'aspect') return t('stats.countOnly')
+  return t(['gear', 'other'].includes(group) ? 'stats.varies' : 'stats.few')
+}
 function resetSearch() {
   category.value = 'all'
   query.value = ''
@@ -216,12 +267,13 @@ watch(filters, () => { activeDay.value = '' })
       <q-spinner color="primary" size="26px" /> {{ t('stats.loading') }}
     </div>
     <template v-else>
+      <p v-if="gs.catalogFailed" role="alert">{{ t('stats.catalogError') }}</p>
       <div v-if="empty" class="state" role="status">
         <img class="icon" src="/images/icons/list.svg" alt="" width="32" height="32" />
-        {{ t('stats.empty') }}
+        <h2 v-if="emptyProduct" class="text-h6 q-ma-none">{{ emptyProduct }}</h2>
+        {{ t(filters.product ? 'stats.emptyProduct' : 'stats.empty') }}
       </div>
       <template v-else>
-        <p v-if="gs.catalogFailed" role="alert">{{ t('stats.catalogError') }}</p>
         <q-card flat class="card-item" :class="selected?.quality || 'unique'">
           <div class="inner">
             <div v-if="selected && gs.catalogReady" class="spread detail q-mb-md">
@@ -244,6 +296,7 @@ watch(filters, () => { activeDay.value = '' })
 
             <div v-if="selected" class="quote q-mt-md">
               <p v-if="selected.group === 'gear'">{{ t('stats.gearPrice') }}</p>
+              <p v-else-if="selected.group === 'aspect'">{{ t('stats.aspectPrice') }}</p>
               <template v-else-if="showPrice">
                 <div class="spread">
                   <span>{{ t('stats.offer') }}</span>
@@ -253,7 +306,7 @@ watch(filters, () => { activeDay.value = '' })
                   <span>{{ t('stats.spread') }}</span>
                   <b>{{ amount(selected.gold.low) }} – {{ amount(selected.gold.high) }}</b>
                 </div>
-                <p v-if="selected.gold || selected.samples">{{ t('stats.sample', { n: number(selected.samples) }) }}</p>
+                <p v-if="selected.gold || selected.samples">{{ sampleCount(selected.samples) }}</p>
                 <p class="caption">{{ t('stats.note') }}</p>
               </template>
               <p v-else>{{ t(filters.market === 'all' ? 'stats.pick' : 'stats.unclassified') }}</p>
@@ -265,16 +318,19 @@ watch(filters, () => { activeDay.value = '' })
               <span v-if="activeDay">{{ highlight.day }} · {{ t('stats.n', { n: number(highlight.completed) }) }}</span>
               <span v-else>{{ t('stats.peak', { date: peak.day, n: number(peak.completed) }) }}</span>
             </div>
-            <div class="plot" aria-hidden="true">
+            <div class="plot" aria-hidden="true" :style="{ '--days': days.length }">
               <div class="scale"><span>{{ number(peak.completed) }}</span><span>0</span></div>
-              <div class="bars" @pointerleave="activeDay = ''">
-                <div v-for="d in days" :key="d.day" class="bar" @pointerenter="activeDay = d.day">
+              <div
+                class="bars" @pointerdown="pointToDay" @pointermove="pointToDay"
+                @pointerleave="$event.pointerType === 'mouse' && (activeDay = '')"
+              >
+                <div v-for="d in days" :key="d.day" class="bar" :class="{ 'is-active': activeDay === d.day }">
                   <i class="bg-primary" :style="{ height: 100 * d.completed / (peak.completed || 1) + '%' }"></i>
                 </div>
               </div>
-            </div>
-            <div class="labels">
-              <span v-for="p in [0, .25, .5, .75, 1]" :key="p">{{ days[Math.round(p * (days.length - 1))]?.day.slice(5) }}</span>
+              <div class="labels">
+                <span v-for="tick in ticks" :key="tick.column" :style="{ gridColumn: tick.column }">{{ tick.label }}</span>
+              </div>
             </div>
             <q-expansion-item
               dense expand-icon="img:/images/icons/dropdown.svg" class="by-day"
@@ -302,7 +358,7 @@ watch(filters, () => { activeDay.value = '' })
           <q-card-section>
             <div class="row items-center">
               <h2 class="text-subtitle1 text-weight-bold q-ma-none">{{ t('stats.rank') }}</h2>
-              <q-badge class="q-ml-sm" outline color="primary" :label="number(results.length)" />
+              <q-badge class="q-ml-sm result-count" outline :label="number(results.length)" />
             </div>
             <div class="lookup">
               <q-input
@@ -324,7 +380,7 @@ watch(filters, () => { activeDay.value = '' })
                 popup-content-class="scroll bordered"
               />
             </div>
-            <p v-if="onlyGear" class="caption">{{ t('stats.gearPrice') }}</p>
+            <p v-if="countOnlyNote" class="caption">{{ countOnlyNote }}</p>
             <p v-else-if="!showPrice" class="caption">{{ t(filters.market === 'all' ? 'stats.pick' : 'stats.unclassified') }}</p>
           </q-card-section>
           <template v-if="results.length">
@@ -346,7 +402,7 @@ watch(filters, () => { activeDay.value = '' })
                 <span v-if="!showPrice"><span class="sr-only">{{ t('stats.direct') }} </span>{{ number(r.direct) }}</span>
                 <span v-else-if="r.gold" class="price">
                   <span class="sr-only">{{ t('stats.offer') }} </span>{{ amount(r.gold.median) }}
-                  <small>{{ t('stats.sample', { n: number(r.samples) }) }}</small>
+                  <small>{{ sampleCount(r.samples) }}</small>
                 </span>
                 <small v-else>{{ priceHint(r.group) }}</small>
                 <img class="icon" src="/images/icons/chevron_right.svg" width="16" height="16" alt="" />
@@ -384,8 +440,8 @@ watch(filters, () => { activeDay.value = '' })
   overflow-wrap: anywhere;
 }
 p { margin: 0; }
-.spread, .product, .labels { display: flex; align-items: center; gap: 8px; }
-.spread, .labels { flex-wrap: wrap; justify-content: space-between; }
+.spread, .product { display: flex; align-items: center; gap: 8px; }
+.spread { flex-wrap: wrap; justify-content: space-between; }
 .caption, small, .totals span, .chart-heading span, .by-day { font-size: 13px; }
 .filters, .lookup {
   display: grid;
@@ -406,19 +462,31 @@ p { margin: 0; }
 strong { font-size: 26px; font-weight: 600; line-height: 1.4; }
 .totals + p, .quote p + p, .method p + p { margin-top: 10px; }
 .quote .spread { margin-bottom: 6px; }
-.plot { display: flex; height: 116px; margin-top: 14px; }
+.plot {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: 116px auto;
+  margin: 14px 18px 4px 0;
+}
 .scale { min-width: 32px; padding-right: 8px; display: flex; flex-direction: column; justify-content: space-between; }
 .scale, .labels { font-size: 12px; }
-.labels { margin: 5px 0 4px 32px; }
-.bars { flex: 1; display: flex; }
-.bar { flex: 1; display: flex; align-items: end; justify-content: center; }
+.bars, .labels {
+  grid-column: 2;
+  display: grid;
+  grid-template-columns: repeat(var(--days), minmax(0, 1fr));
+}
+.labels { margin-top: 5px; justify-items: center; white-space: nowrap; }
+.bars { touch-action: pan-y pinch-zoom; }
+.bar { display: flex; align-items: end; justify-content: center; }
 .bar i { width: 80%; max-width: 36px; }
-.bar:hover { background: var(--q-tiny); }
+.bar.is-active { background: var(--q-tiny); }
 .by-day :deep(.q-item) { padding: 4px 0; min-height: 36px; }
 .scroll-days { max-height: 240px; }
-th { position: sticky; top: 0; background: var(--q-dark); }
+th { position: sticky; top: 0; z-index: 1; background: var(--q-dark); }
 .body--light th { background: var(--q-light); }
-.lookup { margin-top: 12px; grid-template-columns: minmax(0, 1fr) minmax(150px, 30%); }
+.result-count { color: var(--q-primary); }
+.body--light .result-count { color: var(--dialog-action-primary); }
+.lookup { margin-top: 12px; grid-template-columns: minmax(0, 1fr) minmax(222px, 30%); }
 .lookup + .caption { margin-top: 8px; }
 .columns {
   display: grid;
@@ -443,13 +511,13 @@ th { position: sticky; top: 0; background: var(--q-dark); }
   .caption, .chart-heading span, .totals span, small { font-size: 12px; }
   .chart-heading { gap: 2px 6px; }
   strong { font-size: 21px; }
-  .lookup { grid-template-columns: minmax(0, 1fr) 37%; gap: 6px; }
+  .lookup { grid-template-columns: 1fr; gap: 8px; }
   .ranking .q-card__section { padding: 12px 9px; }
-  .columns { padding: 9px 6px; gap: 4px; grid-template-columns: minmax(0, 1fr) 17% 28% 14px; }
+  .columns { padding: 9px 6px; gap: 4px; grid-template-columns: minmax(0, 1fr) minmax(66px, 17%) 28% 14px; }
   .listing { font-size: 13px; }
   .listing .thumb { width: 30px; height: 36px; }
   .listing .product { gap: 5px; }
-  .plot { height: 92px; }
+  .plot { grid-template-rows: 92px auto; margin-right: 15px; }
   .labels, .scale { font-size: 10px; }
   .detail { justify-content: center; }
 }

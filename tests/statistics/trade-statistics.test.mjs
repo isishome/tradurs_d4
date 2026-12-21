@@ -18,6 +18,7 @@ const compiled = compileScript(parse(source, { filename: 'TradeStatisticsPage.vu
 await build({
   stdin: { contents: compiled.content + `
     export * from 'src/common/trade-statistics'
+    export { checkName, checkSearchName } from 'src/common/item-name'
     export { useStatisticsStore }
     export { default as ko } from 'src/i18n/ko'
     export { default as en } from 'src/i18n/en'
@@ -36,19 +37,24 @@ await build({
       b.onResolve({ filter: /^(src\/common|stores\/(global|item)-store)$/ }, args => ({ path: args.path, namespace: 'stub' }))
       b.onLoad({ filter: /.*/, namespace: 'stub' }, () => ({
         contents: `
-          export const checkName = () => true
           export const useGlobalStore = () => ({ catalogReady: true })
           export const useItemStore = () => ({
             findRune: () => ({ label: 'Bac', type: 'ritual' }),
             findEquipClass: slot => ({
               axe: { label: 'Axe', type: 'weapon' },
+              sword: { label: 'Sword', type: 'weapon' },
               charm: { label: 'Charm', type: 'inventory' },
               horadricseal: { label: 'Horadric Seal', type: 'inventory' },
               material: { label: 'Material', type: 'inventory' },
               unsupported: { label: 'Unsupported', type: 'armor' }
             })[slot],
             findQuality: key => ({ label: key[0].toUpperCase() + key.slice(1) }),
-            fixedItems: { data: [{ value: 1, label: 'Fixed', quality: 'mythic', sort: 1 }] },
+            fixedItems: { data: [
+              { value: 1, label: 'Fixed', quality: 'mythic', sort: 1 },
+              { value: 15011, label: 'Spirit', equipmentClass: 'axe' },
+              { value: 15019, label: 'Spirit', equipmentClass: 'sword' }
+            ] },
+            findAspect: () => ({ aspectName: 'Aspect of Test' }),
             findGem: () => ({ label: 'Chipped Ruby', qualityName: 'Chipped' }),
             findSummoning: () => ({ label: 'Abhorrent Heart' })
           })
@@ -57,7 +63,7 @@ await build({
     }
   }]
 })
-const { default: Page, useStatisticsStore, dailySeries, statisticsFilters, summarize, matchesProduct, ko, en } =
+const { default: Page, useStatisticsStore, dailySeries, statisticsFilters, summarize, matchesProduct, checkName, checkSearchName, ko, en } =
   await import('./.generated/statistics.mjs')
 const sample = {
   since: '2026-09-16', through: '2026-12-15', updatedAt: '2026-12-14T15:00:01Z', season: 16,
@@ -94,6 +100,15 @@ test('filters fall back safely and product search ignores case, width and whites
     { period: '3m', market: 'all', product: '' })
   assert.ok(matchesProduct('Ｂａｃ Rune', 'bacrune'))
   assert.ok(matchesProduct('상급 소굴 열쇠', '소굴열쇠'))
+})
+
+test('accented item names work for search without relaxing the registration rules', () => {
+  assert.ok(matchesProduct('Berú', 'beru'))
+  assert.ok(checkSearchName('Berú'))
+  assert.ok(checkSearchName('도검'))
+  assert.equal(checkName('Berú'), false)
+  assert.equal(checkSearchName('a'.repeat(257)), false)
+  assert.equal(checkSearchName('Berú<>'), false)
 })
 
 test('a late failure cannot hide the newer results', async () => {
@@ -165,6 +180,41 @@ test('KO overview and EN item detail render a chart, labels and eligible prices'
   assert.match(detail.html, /Bac Rune/)
   assert.match(detail.html, /300K Gold/i)
   assert.match(detail.html, /5 samples/)
+})
+
+test('date labels use the actual bar columns and show the whole week', async () => {
+  for (const [since, columns] of [
+    ['2026-12-09', [1, 2, 3, 4, 5, 6, 7]],
+    ['2026-11-16', [1, 8, 16, 23, 30]],
+    ['2026-09-16', [1, 24, 46, 69, 91]]
+  ]) {
+    const data = { ...sample, since }
+    const { html } = await render('en', {}, data)
+    const days = dailySeries(data)
+    const labels = [...html.matchAll(/grid-column:(\d+);[^>]*>(\d\d-\d\d)</g)]
+    assert.deepEqual(labels.map(m => [Number(m[1]), m[2]]), columns.map(c => [c, days[c - 1].day.slice(5)]))
+  }
+})
+
+test('identical fixed item names include the equipment class even without completions', async () => {
+  const items = ['fixed:15011', 'fixed:15019'].map(product => ({ ...sample.items[0], product }))
+  const list = await render('en', {}, { ...sample, items })
+  assert.ok(list.html.includes('Spirit (Axe)') && list.html.includes('Spirit (Sword)'))
+  const empty = await render('en', { product: 'fixed:15019' }, { ...sample, items: [], daily: [] })
+  assert.ok(empty.html.includes('Spirit (Sword)'))
+  assert.match(empty.html, /No completed listings for this item/)
+  assert.doesNotMatch(empty.html, /class="totals"|class="bar"/)
+})
+
+test('aspects have their own explanation and one sample is singular', async () => {
+  const product = 'aspect:2487'
+  const item = { ...sample.items[0], samples: 1, gold: null }
+  const aspect = await render('en', { product, market: 's15' }, { ...sample, items: [{ ...item, product }] })
+  assert.match(aspect.html, /Only completion counts are shown for aspects/)
+  assert.doesNotMatch(aspect.html, /Equipment prices vary/)
+  const rune = await render('en', { product: item.product, market: 's15' }, { ...sample, items: [item] })
+  assert.match(rune.html, /1 sample</)
+  assert.doesNotMatch(rune.html, /1 samples/)
 })
 
 test('equipment uses its class image and detail totals exclude other listings', async () => {

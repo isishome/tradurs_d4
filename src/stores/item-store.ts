@@ -749,7 +749,6 @@ export const useItemStore = defineStore('item', {
     },
     getBase() {
       return new Promise<void>((resolve, reject) => {
-        let error: unknown = null
         const data = LocalStorage.getItem<string>('base') ?? ''
         if (!!data && this.base.request === 0) {
           this.base.request++
@@ -764,21 +763,15 @@ export const useItemStore = defineStore('item', {
               LocalStorage.setItem('base', JSON.stringify(response.data))
               Object.assign(this, response.data)
             })
-            .catch((e) => {
-              error = e
-            })
-            .then(() => {
+            .finally(() => {
               this.base.loading = false
-
-              if (error) reject()
-              else resolve()
             })
+            .then(resolve, reject)
         } else resolve()
       })
     },
     getProperties() {
       return new Promise<void>((resolve, reject) => {
-        let error: unknown = null
         const data = LocalStorage.getItem<string>('properties') ?? ''
         if (!!data && this.properties.request === 0) {
           this.properties.request++
@@ -793,21 +786,15 @@ export const useItemStore = defineStore('item', {
               LocalStorage.setItem('properties', JSON.stringify(response.data))
               this.properties.data = response.data
             })
-            .catch((e) => {
-              error = e
-            })
-            .then(() => {
+            .finally(() => {
               this.properties.loading = false
-
-              if (error) reject()
-              else resolve()
             })
+            .then(resolve, reject)
         } else resolve()
       })
     },
     getAffixes() {
       return new Promise<void>((resolve, reject) => {
-        let error: unknown = null
         const data = LocalStorage.getItem<string>('affixes') ?? ''
         if (!!data && this.affixes.request === 0) {
           this.affixes.request++
@@ -823,21 +810,15 @@ export const useItemStore = defineStore('item', {
               LocalStorage.setItem('affixes', JSON.stringify(response.data))
               this.affixes.data = response.data
             })
-            .catch((e) => {
-              error = e
-            })
-            .then(() => {
+            .finally(() => {
               this.affixes.loading = false
-
-              if (error) reject()
-              else resolve()
             })
+            .then(resolve, reject)
         } else resolve()
       })
     },
     getRestrictions() {
       return new Promise<void>((resolve, reject) => {
-        let error: unknown = null
         const data = LocalStorage.getItem<string>('restrictions') ?? ''
         if (!!data && this.restrictions.request === 0) {
           this.restrictions.request++
@@ -855,21 +836,15 @@ export const useItemStore = defineStore('item', {
               )
               this.restrictions.data = response.data
             })
-            .catch((e) => {
-              error = e
-            })
-            .then(() => {
+            .finally(() => {
               this.restrictions.loading = false
-
-              if (error) reject()
-              else resolve()
             })
+            .then(resolve, reject)
         } else resolve()
       })
     },
     getFixedItems() {
       return new Promise<void>((resolve, reject) => {
-        let error: unknown = null
         const data = LocalStorage.getItem<string>('fixedItems') ?? ''
         if (!!data && this.fixedItems.request === 0) {
           this.fixedItems.request++
@@ -884,21 +859,15 @@ export const useItemStore = defineStore('item', {
               LocalStorage.setItem('fixedItems', JSON.stringify(response.data))
               this.fixedItems.data = response.data
             })
-            .catch((e) => {
-              error = e
-            })
-            .then(() => {
+            .finally(() => {
               this.fixedItems.loading = false
-
-              if (error) reject()
-              else resolve()
             })
+            .then(resolve, reject)
         } else resolve()
       })
     },
     getSetGroups() {
       return new Promise<void>((resolve, reject) => {
-        let error: unknown = null
         const data = LocalStorage.getItem<string>('setGroups') ?? ''
         if (!!data && this.setGroups.request === 0) {
           this.setGroups.request++
@@ -913,15 +882,10 @@ export const useItemStore = defineStore('item', {
               LocalStorage.setItem('setGroups', JSON.stringify(response.data))
               this.setGroups.data = response.data
             })
-            .catch((e) => {
-              error = e
-            })
-            .then(() => {
+            .finally(() => {
               this.setGroups.loading = false
-
-              if (error) reject()
-              else resolve()
             })
+            .then(resolve, reject)
         } else resolve()
       })
     },

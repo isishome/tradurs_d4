@@ -52,6 +52,18 @@ test('catalog failure does not mark a partial catalog ready or retry in flight',
   assert.equal(calls, 7)
 })
 
+test('a dictionary rejection without an error value keeps the catalog unavailable', async () => {
+  for (const endpoint of ['base', 'properties', 'affixes', 'restrictions', 'fixed-items', 'set-groups', 'evaluations']) {
+    const { global } = setup({ get(url) {
+      if (url.endsWith('/' + endpoint)) return Promise.reject()
+      return Promise.resolve({ data: url.endsWith('/base') ? {} : [] })
+    } })
+    await assert.rejects(global.loadCatalog('ko'))
+    assert.equal(global.catalogReady, false, endpoint)
+    assert.equal(global.catalogFailed, true, endpoint)
+  }
+})
+
 test('a listing with an empty raw name resolves to the loaded language dictionary', async () => {
   const listing = {
     name: '', itemType: 'consumables', itemTypeValue1: 'summoning', itemTypeValue2: 'test-material'

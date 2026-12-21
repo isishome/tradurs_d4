@@ -140,7 +140,6 @@ export const useAccountStore = defineStore('account', {
     },
     getEvaluations() {
       return new Promise<void>((resolve, reject) => {
-        let error: unknown = null
         const data = LocalStorage.getItem<string>('evaluations') ?? ''
         if (!!data && this.evaluations.request === 0) {
           this.evaluations.request++
@@ -155,15 +154,10 @@ export const useAccountStore = defineStore('account', {
               LocalStorage.setItem('evaluations', JSON.stringify(response.data))
               this.evaluations.data = response.data
             })
-            .catch((e) => {
-              error = e
-            })
-            .then(() => {
+            .finally(() => {
               this.evaluations.loading = false
-
-              if (error) reject()
-              else resolve()
             })
+            .then(resolve, reject)
         } else resolve()
       })
     },

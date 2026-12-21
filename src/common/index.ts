@@ -5,12 +5,7 @@ import { AffixValue } from 'src/types/item'
 import { MinMax } from 'src/stores/item-store'
 import { isValidAttributeText } from './attribute-text'
 
-export const checkName = (name: string) => {
-  return (
-    /^[0-9a-zA-Zㄱ-ㅎㅏ-ㅣ가-힣\s,\.'"%\(\)\+\-\:]{1,}$/gi.test(name) &&
-    name.length <= 256
-  )
-}
+export { checkName } from './item-name'
 
 export const checkAttribute = (attribute: string) =>
   isValidAttributeText(attribute)
