@@ -66,7 +66,13 @@ cypress.env.json
 
 # Local/private agent and harness files
 /.codex/
-/.agents/
+/.agents/**
+# Share only the D4 next-task skill, leaving other local agent files private.
+!/.agents/skills/
+!/.agents/skills/next-task/
+!/.agents/skills/next-task/SKILL.md
+!/.agents/skills/next-task/agents/
+!/.agents/skills/next-task/agents/openai.yaml
 /harness/
 /AGENTS.md
 /CURRENCY_GEM.md

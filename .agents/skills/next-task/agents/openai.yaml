@@ -1,0 +1,4 @@
+interface:
+  display_name: "D4 다음 작업"
+  short_description: "현재 인계 또는 지정한 작업 번호로 D4 작업 한 건을 이어서 진행합니다"
+  default_prompt: "$next-task D4 하네스에 준비된 다음 작업을 시작해 주세요."
