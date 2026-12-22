@@ -102,6 +102,17 @@ function assertCanonical(body, ko, en, language) {
   assert.ok(body.includes(`hreflang="en" href="${origin}${en}"`), en)
 }
 
+function assertTradeMenu(body, href, active, url) {
+  const links = [...body.matchAll(/<a\b[^>]*>/g)]
+    .filter(([tag]) => tag.includes(`href="${href}"`))
+    .map(([tag]) => tag.match(/\bclass="([^"]*)"/)?.[1].split(/\s+/))
+    .filter(classes => classes?.includes('q-item'))
+  assert.equal(links.length, 1, url)
+  // Quasar's active class sets the text color independently of our underline.
+  assert.equal(links[0].includes('q-router-link--active'), active, url)
+  assert.equal(links[0].includes('active'), active, url)
+}
+
 test('first-page and Korean aliases redirect in one hop and preserve meaningful parameters', async () => {
   for (const [from, to] of [
     ['/?page', '/'], ['/?page=1', '/'], ['/ko', '/'],
@@ -117,9 +128,10 @@ test('first-page and Korean aliases redirect in one hop and preserve meaningful 
   const pageTwo = await get('/en?page=2')
   assert.equal(pageTwo.statusCode, 200)
   assertCanonical(pageTwo.body, '/?page=2', '/en?page=2', 'en')
+  assertTradeMenu(pageTwo.body, '/en', true, '/en?page=2')
 })
 
-test('each main route has one localized mobile page heading', async () => {
+test('each main route has one localized mobile heading and only the list highlights its trade link', async () => {
   const paths = {
     tradeList: '', itemInfo: '/item/1000', statistics: '/statistics', awards: '/awards',
     knowledgeRuneword: '/knowledge/runewords', knowledgeRuneRecipe: '/knowledge/rune-recipes',
@@ -130,6 +142,7 @@ test('each main route has one localized mobile page heading', async () => {
       const url = prefix + path || '/'
       const page = await get(url, ['messages', 'blocks', 'history'].includes(name) ? 'signed' : '')
       assert.equal(page.statusCode, 200, url)
+      assertTradeMenu(page.body, prefix || '/', name === 'tradeList', url)
       const headings = [...page.body.matchAll(/<h1\b[^>]*\bmobile-page-title\b[^>]*>([^<]*)<\/h1>/g)]
       assert.deepEqual(headings.map(m => m[1].trim()), [messages.page[name]], url)
       assert.match(headings[0][0], /\btext-h6\b/, url)

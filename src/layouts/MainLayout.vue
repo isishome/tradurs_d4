@@ -463,6 +463,7 @@ watch(
             <q-item
               v-ripple
               clickable
+              exact
               :to="{ name: 'tradeList', params: { lang: route.params.lang ?? null } }"
               exact-active-class="active"
             >
