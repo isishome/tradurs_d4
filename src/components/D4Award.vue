@@ -7,6 +7,7 @@ export default {
 <script setup lang="ts">
 interface IProps {
   loading?: boolean
+  vacant?: boolean
 }
 
 withDefaults(defineProps<IProps>(), {
@@ -16,7 +17,7 @@ withDefaults(defineProps<IProps>(), {
 
 <template>
   <q-card
-    v-show="loading"
+    v-if="loading"
     v-bind="$attrs"
     flat
     class="award"
@@ -41,32 +42,37 @@ withDefaults(defineProps<IProps>(), {
       />
     </q-card-section>
   </q-card>
-  <q-card v-show="!loading" v-bind="$attrs" flat class="award">
-    <q-card-section class="text-body1 text-center q-pb-xl q-px-none">
+  <q-card v-else v-bind="$attrs" flat class="award" :class="{ vacant }">
+    <q-card-section class="text-body1 text-center q-px-none" :class="{ 'q-pb-xl': !vacant }">
       <slot name="category"></slot>
     </q-card-section>
-    <q-card-section v-if="$slots['item-name']">
-      <slot name="item-name"></slot>
+    <q-card-section v-if="vacant" class="text-center text-weight-bold q-pt-none">
+      {{ $t('awards.vacant') }}
     </q-card-section>
-    <q-card-section class="row justify-center items-center q-px-none">
-      <q-avatar size="200px" color="white" class="egg">
-        <q-avatar color="amber-8" text-color="white" size="120px">
-          <div class="text-h5 text-weight-bold">
-            <slot name="detail"></slot>
-          </div>
+    <template v-else>
+      <q-card-section v-if="$slots['item-name']">
+        <slot name="item-name"></slot>
+      </q-card-section>
+      <q-card-section class="row justify-center items-center q-px-none">
+        <q-avatar size="200px" color="white" class="egg">
+          <q-avatar color="amber-8" text-color="white" size="120px">
+            <div class="text-h5 text-weight-bold">
+              <slot name="detail"></slot>
+            </div>
+          </q-avatar>
         </q-avatar>
-      </q-avatar>
-    </q-card-section>
-    <q-card-section class="text-center q-pt-none q-px-none">
-      <q-chip
-        size="md"
-        color="blue-grey-1"
-        text-color="blue-8"
-        class="text-overline text-weight-bold"
-      >
-        <slot name="battleTag"></slot>
-      </q-chip>
-    </q-card-section>
+      </q-card-section>
+      <q-card-section class="text-center q-pt-none q-px-none">
+        <q-chip
+          size="md"
+          color="blue-grey-1"
+          text-color="blue-8"
+          class="text-overline text-weight-bold"
+        >
+          <slot name="battleTag"></slot>
+        </q-chip>
+      </q-card-section>
+    </template>
     <q-card-section class="q-py-none">
       <div class="etc column q-gutter-y-xs">
         <slot name="etc"></slot>
@@ -100,7 +106,7 @@ withDefaults(defineProps<IProps>(), {
   }
 }
 
-.award::before {
+.award:not(.vacant)::before {
   content: "";
   position: absolute;
   top: 0;
@@ -117,7 +123,7 @@ withDefaults(defineProps<IProps>(), {
   transform: translate(0, 0);
 }
 
-.award.loading::before {
+.award.loading:not(.vacant)::before {
   filter: contrast(0) opacity(0.1);
 }
 

@@ -1,57 +1,34 @@
 <script setup lang="ts">
-import { ref, computed, reactive } from 'vue'
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 import {
-  type Awards,
   type Award,
   type Gem,
   type Elixir,
   useItemStore,
-  Summoning
+  type Summoning
 } from 'src/stores/item-store'
 
+import { categories, useAwardsStore } from 'stores/awards-store'
 import D4Award from 'components/D4Award.vue'
+import D4Btn from 'components/UI/D4Btn.vue'
 
-const { t } = useI18n({ useScope: 'global' })
+const { t, n } = useI18n({ useScope: 'global' })
 const route = useRoute()
 const is = useItemStore()
 
-const loading = ref<boolean>(true)
-const awards: Awards = reactive({
-  highPriced: [
-    {
-      ranking: 1,
-      battleTag: '',
-      itemName: '',
-      itemType: '',
-      itemTypeValue1: '',
-      imageId: 0,
-      price: 0
-    }
-  ],
-  bestManners: [
-    {
-      ranking: 1,
-      temperature: 0,
-      battleTag: ''
-    }
-  ],
-  mostSold: [
-    {
-      ranking: 1,
-      items: 0,
-      battleTag: ''
-    }
-  ],
-  mostPurchased: [
-    {
-      ranking: 1,
-      items: 0,
-      battleTag: ''
-    }
-  ]
-})
+const awards = useAwardsStore()
+const sections = computed(() => categories.map(key => {
+  const rows = awards.data?.[key] ?? []
+  return {
+    key,
+    winner: rows.find(row => row.ranking === 1),
+    others: rows.filter(row => row.ranking !== 1)
+  }
+}).filter(section => section.winner || section.others.length))
+
+const price = (row: Award) => n(Number(row.price), 'decimal', { notation: 'compact' })
 const itemName = computed(
   () =>
     (
@@ -101,240 +78,103 @@ const itemImage = computed(
         }.webp`
       : `/images/items/${awards.itemType}/${awards.itemTypeValue1}/${awards.imageId}.webp`
 )
-
-const noData = computed(
-  () =>
-    !loading.value &&
-    (awards.highPriced?.length || 0) +
-      (awards.bestManners?.length || 0) +
-      (awards.mostSold?.length || 0) +
-      (awards.mostPurchased?.length || 0) ===
-      0
-)
-
-is.getAwards()
-  .then((data) => {
-    Object.assign(awards, {
-      highPriced: [],
-      bestManners: [],
-      mostSold: [],
-      mostPurchased: []
-    })
-
-    Object.assign(awards, data)
-  })
-  .catch(() => {
-    {
-    }
-  })
-  .then(() => {
-    loading.value = false
-  })
 </script>
 
 <template>
   <div class="column items-center">
     <div class="top-space full-width"></div>
-    <!-- <D4Note label="test" class="full-width">
-      <p class="text-caption no-padding">{{ t('awards.description') }}</p>
-    </D4Note> -->
-    <D4Award v-if="awards.highPriced.length > 0" :loading="loading">
-      <template #category>
-        {{ t('awards.highPriced.category') }}
-      </template>
-      <template #item-name>
-        <div class="row justify-center">
-          <q-item
-            dense
-            class="rounded-borders item-name text-body1 text-weight-bold text-amber-8"
-            :to="{
-              name: 'itemInfo',
-              params: {
-                lang: route.params.lang ?? null,
-                itemid: awards.highPriced[0]?.itemId
-              }
-            }"
-          >
-            <q-item-section avatar>
-              <q-img :src="itemImage(awards.highPriced[0])" />
-            </q-item-section>
-            <q-item-section>
-              <q-item-label>
-                {{
-                  itemName(
-                    awards.highPriced[0]?.itemName,
-                    awards.highPriced[0]?.itemType,
-                    awards.highPriced[0]?.itemTypeValue1,
-                    awards.highPriced[0]?.itemTypeValue2
-                  )
-                }}
-              </q-item-label>
-            </q-item-section>
-            <q-item-section side>
-              <img
-                :src="'/images/icons/open.svg'"
-                class="icon"
-                width="18"
-                height="18"
-                alt="Tradurs Favorite Icon"
-              />
-            </q-item-section>
-          </q-item>
-        </div>
-      </template>
-      <template #detail>
-        <div class="text-h6 text-center text-weight-bold">
-          {{
-            $n(
-              Number.parseFloat(awards.highPriced[0]?.price as string),
-              'decimal',
-              { notation: 'compact' }
-            )
-          }}
-        </div>
-      </template>
-      <template #battleTag>
-        {{ awards.highPriced[0]?.ranking }}.
-        {{ awards.highPriced[0]?.battleTag }}
-      </template>
-      <template #etc>
-        <q-separator v-show="awards.highPriced.length > 1" />
-        <q-list separator class="rounded-borders">
-          <q-item
-            v-for="(ranker, idx) in awards.highPriced.slice(
-              1,
-              awards.highPriced.length
-            )"
-            :key="idx"
-            class="etc"
-            :to="{
-              name: 'itemInfo',
-              params: { lang: route.params.lang ?? null, itemid: ranker?.itemId }
-            }"
-          >
-            <q-item-section>
-              <q-item-label>
-                {{ ranker?.ranking }}.
-                {{
-                  itemName(
-                    ranker?.itemName,
-                    ranker?.itemType,
-                    ranker?.itemTypeValue1,
-                    ranker?.itemTypeValue2
-                  )
-                }}
-              </q-item-label>
-              <q-item-label class="text-right">{{
-                ranker?.battleTag
-              }}</q-item-label>
-              <q-item-label caption class="text-right">{{
-                $n(Number.parseFloat(ranker?.price as string), 'decimal', {
-                  notation: 'compact'
-                })
-              }}</q-item-label>
-            </q-item-section>
-          </q-item>
-        </q-list>
-      </template>
-
-      <template #desc>
-        {{ t('awards.bestManners.desc') }}
-      </template>
-    </D4Award>
-    <D4Award v-if="awards.bestManners.length > 0" :loading="loading">
-      <template #category>
-        {{ t('awards.bestManners.category') }}
-      </template>
-
-      <template #detail>
-        + {{ awards.bestManners[0]?.good }}<span>&#8451;</span>
-      </template>
-
-      <template #battleTag>
-        1. {{ awards.bestManners[0]?.battleTag }}
-      </template>
-
-      <template #etc>
-        <div
-          class="text-overline etc"
-          v-for="(ranker, idx) in awards.bestManners.slice(
-            1,
-            awards.bestManners.length
-          )"
-          :key="idx"
-        >
-          {{ ranker?.ranking }}. {{ ranker?.battleTag }} + {{ ranker?.good
-          }}<span>&#8451;</span>
-        </div>
-      </template>
-
-      <template #desc>
-        {{ t('awards.bestManners.desc') }}
-      </template>
-    </D4Award>
-    <D4Award v-if="awards.mostSold.length > 0" :loading="loading">
-      <template #category>
-        {{ t('awards.mostSold.category') }}
-      </template>
-
-      <template #detail>
-        {{ awards.mostSold[0]?.items }}{{ t('awards.mostSold.unit') }}
-      </template>
-
-      <template #battleTag> 1. {{ awards.mostSold[0]?.battleTag }} </template>
-
-      <template #etc>
-        <div
-          class="text-overline etc"
-          v-for="(ranker, idx) in awards.mostSold.slice(
-            1,
-            awards.mostSold.length
-          )"
-          :key="idx"
-        >
-          {{ ranker?.ranking }}. {{ ranker?.battleTag }} - {{ ranker?.items
-          }}{{ t('awards.mostSold.unit') }}
-        </div>
-      </template>
-
-      <template #desc>
-        {{ t('awards.mostSold.desc') }}
-      </template>
-    </D4Award>
-    <D4Award v-if="awards.mostPurchased.length > 0" :loading="loading">
-      <template #category>
-        {{ t('awards.mostPurchased.category') }}
-      </template>
-
-      <template #detail>
-        {{ awards.mostPurchased[0]?.items }}{{ t('awards.mostPurchased.unit') }}
-      </template>
-
-      <template #battleTag>
-        1. {{ awards.mostPurchased[0]?.battleTag }}
-      </template>
-
-      <template #etc>
-        <div
-          class="text-overline etc"
-          v-for="(ranker, idx) in awards.mostPurchased.slice(
-            1,
-            awards.mostPurchased.length
-          )"
-          :key="idx"
-        >
-          {{ ranker?.ranking }}. {{ ranker?.battleTag }} - {{ ranker?.items
-          }}{{ t('awards.mostPurchased.unit') }}
-        </div>
-      </template>
-
-      <template #desc>
-        {{ t('awards.mostPurchased.desc') }}
-      </template>
-    </D4Award>
-    <div v-show="noData" class="row items-center" style="min-height: 40vh">
-      {{ t('awards.noData') }}
-    </div>
+    <template v-if="awards.status === 'loading'">
+      <D4Award v-for="key in categories" :key="key" loading />
+    </template>
+    <template v-else>
+      <div
+        v-if="!sections.length"
+        class="column justify-center items-center text-center q-px-md"
+        style="min-height: 40vh"
+        role="status"
+      >
+        {{ t(awards.status === 'published' ? 'awards.noData' : `awards.${awards.status}`) }}
+        <D4Btn
+          v-if="awards.status !== 'published'"
+          dialog-action="primary"
+          class="q-mt-sm"
+          :label="t('btn.refresh')"
+          @click="awards.load(true)"
+        />
+      </div>
+      <D4Award
+        v-for="{ key, winner, others } in sections"
+        :key="key"
+        :vacant="!winner"
+      >
+        <template #category>{{ t(`awards.${key}.category`) }}</template>
+        <template v-if="key === 'highPriced' && winner" #item-name>
+          <div class="row justify-center">
+            <q-item
+              dense
+              class="rounded-borders item-name text-body1 text-weight-bold text-amber-8"
+              :to="{
+                name: 'itemInfo',
+                params: { lang: route.params.lang ?? null, itemid: winner.itemId }
+              }"
+            >
+              <q-item-section avatar>
+                <q-img :src="itemImage(winner)" />
+              </q-item-section>
+              <q-item-section>
+                <q-item-label>
+                  {{ itemName(winner.itemName, winner.itemType, winner.itemTypeValue1, winner.itemTypeValue2) }}
+                </q-item-label>
+              </q-item-section>
+              <q-item-section side>
+                <img src="/images/icons/open.svg" class="icon" width="18" height="18" alt="" />
+              </q-item-section>
+            </q-item>
+          </div>
+        </template>
+        <template v-if="winner" #detail>
+          <div v-if="key === 'highPriced'" class="text-h6 text-center text-weight-bold">
+            {{ price(winner) }}
+          </div>
+          <template v-else-if="key === 'bestManners'">+ {{ winner.good }}℃</template>
+          <template v-else>{{ winner.items }}{{ t(`awards.${key}.unit`) }}</template>
+        </template>
+        <template v-if="winner" #battleTag>{{ winner.ranking }}. {{ winner.battleTag }}</template>
+        <template #etc>
+          <template v-if="key === 'highPriced'">
+            <q-separator v-if="others.length" />
+            <q-list separator class="rounded-borders">
+              <q-item
+                v-for="row in others"
+                :key="row.ranking"
+                class="etc"
+                :to="{
+                  name: 'itemInfo',
+                  params: { lang: route.params.lang ?? null, itemid: row.itemId }
+                }"
+              >
+                <q-item-section>
+                  <q-item-label>
+                    {{ row.ranking }}.
+                    {{ itemName(row.itemName, row.itemType, row.itemTypeValue1, row.itemTypeValue2) }}
+                  </q-item-label>
+                  <q-item-label class="text-right">{{ row.battleTag }}</q-item-label>
+                  <q-item-label caption class="text-right">{{ price(row) }}</q-item-label>
+                </q-item-section>
+              </q-item>
+            </q-list>
+          </template>
+          <template v-else>
+            <div v-for="row in others" :key="row.ranking" class="text-overline etc">
+              {{ row.ranking }}. {{ row.battleTag }}
+              <template v-if="key === 'bestManners'">+ {{ row.good }}℃</template>
+              <template v-else> - {{ row.items }}{{ t(`awards.${key}.unit`) }}</template>
+            </div>
+          </template>
+        </template>
+        <template #desc>{{ t(`awards.${key}.desc`) }}</template>
+      </D4Award>
+    </template>
   </div>
 </template>
 

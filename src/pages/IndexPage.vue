@@ -4,10 +4,10 @@ import { useGlobalStore } from 'stores/global-store'
 import {
   useItemStore,
   type OfferInfo,
-  type AwardsItem,
   type IErrorItem,
   Sort
 } from 'stores/item-store'
+import { useAwardsStore } from 'stores/awards-store'
 import { useAccountStore } from 'stores/account-store'
 import { ref, computed, onMounted, watch, reactive, nextTick, onUnmounted } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -32,6 +32,7 @@ const props = withDefaults(defineProps<IProps>(), {})
 const route = useRoute()
 const router = useRouter()
 const is = useItemStore()
+const awards = useAwardsStore()
 const gs = useGlobalStore()
 const as = useAccountStore()
 const { t, tm, rt, locale } = useI18n({ useScope: 'global' })
@@ -52,6 +53,7 @@ const filter = computed(() => is.filter.request)
 const itemsRef = ref<typeof D4Items | null>(null)
 const items = ref<Array<Item>>([])
 const rewardItem = ref<Item | undefined>()
+const rewardEnabled = computed(() => awards.count > 0 && is.showRewardItem)
 const page = ref<number>(
   route.query.page ? parseInt(route.query.page as string) : 1
 )
@@ -107,14 +109,8 @@ const upsertItem = (item: Item, done: Function) => {
                 items.value.splice(findIndex, 1, result[0])
               })
             }
-            if (rewardItem.value?.itemId === item.itemId) {
-              rewardItem.value.itemId = 'ready'
-              nextTick(() => {
-                result[0].expanded = rewardItem.value?.expanded ?? false
-                rewardItem.value = result[0]
-              })
-            }
           }
+          if (rewardItem.value?.itemId === item.itemId) refreshReward()
         })
       } else {
         as.checkSign()
@@ -157,6 +153,7 @@ const statusItem = (item: Item, done: Function) => {
     is.statusItem(item.itemId)
       .then(() => {
         findItem.statusCode = findItem.statusCode === '000' ? '002' : '000'
+        if (rewardItem.value?.itemId === item.itemId) refreshReward()
         itemsRef.value?.hideEditable()
         disable.value = false
       })
@@ -195,6 +192,7 @@ const deleteItem = (item: Item, done: Function) => {
     is.deleteItem(item.itemId)
       .then(() => {
         items.value.splice(findIndex, 1)
+        if (rewardItem.value?.itemId === item.itemId) refreshReward()
         itemsRef.value?.hideEditable()
         disable.value = false
       })
@@ -207,6 +205,7 @@ const deleteItem = (item: Item, done: Function) => {
 }
 
 const updateOnly = (itemId: string, cb?: Function) => {
+  if (rewardItem.value?.itemId === itemId) refreshReward()
   const findItem = items.value.find((i) => i.itemId === itemId)
 
   if (findItem) {
@@ -256,14 +255,40 @@ const create = (item?: Item) => {
 }
 
 let listRequest = 0
+let rewardRequest = 0
 const listLoading = ref(true)
 onUnmounted(() => {
   listRequest++
+  rewardRequest++
   is.filter.loading = false
+})
+
+const showReward = (request: number, item?: Item) => {
+  if (request !== rewardRequest) return
+  rewardItem.value = item && rewardEnabled.value
+    ? { ...item, reward: true, expanded: isExpanded.value }
+    : undefined
+}
+
+const refreshReward = () => {
+  const request = ++rewardRequest
+  rewardItem.value = undefined
+  if (rewardEnabled.value) {
+    void is.getReward({ timeout: 5000 })
+      .then(rows => showReward(request, rows[0]))
+      .catch(() => {})
+  }
+}
+
+// Wait for publication without blocking the list. On rollover, invalidate
+// even a draw that was still pending when the previous week ended.
+watch(() => awards.count > 0 ? awards.request : 0, () => {
+  if (listRequest > 0) refreshReward()
 })
 
 const getList = async (scrollTop?: boolean) => {
   const request = ++listRequest
+  const reward = ++rewardRequest
   rewardItem.value = undefined
   is.filter.loading = true
   disable.value = true
@@ -274,17 +299,13 @@ const getList = async (scrollTop?: boolean) => {
     const result = await loadInitialTrade(
       gs.loadCatalog((route.params.lang as string) || 'ko'),
       is.getItems(page.value),
-      is.showRewardItem ? is.getReward({ timeout: 5000 }) : Promise.resolve([])
+      rewardEnabled.value ? is.getReward({ timeout: 5000 }) : Promise.resolve([])
     )
     if (request !== listRequest) return
     items.value = result.items.map((item) => ({
       ...item, expanded: is.needExpand || isExpanded.value
     }))
-    void result.recommendation.then(item => {
-      if (item && request === listRequest && is.showRewardItem) {
-        rewardItem.value = { ...item, reward: true, expanded: isExpanded.value }
-      }
-    })
+    void result.recommendation.then(item => showReward(reward, item))
   } catch {
     if (request !== listRequest) return
     items.value = []
@@ -913,7 +934,7 @@ onMounted(() => {
           ref="itemsRef"
           class="item-list"
           :items="items"
-          :reward-item="rewardItem"
+          :reward-item="rewardEnabled ? rewardItem : undefined"
           @upsert-item="upsertItem"
           @delete-item="deleteItem"
           @relist-item="relistItem"

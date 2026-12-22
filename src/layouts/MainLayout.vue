@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, watch, onMounted, defineAsyncComponent } from 'vue'
+import { ref, computed, watch, onMounted, onUnmounted, defineAsyncComponent } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useQuasar, useMeta, Screen, QBtnDropdown } from 'quasar'
 import { useI18n } from 'vue-i18n'
@@ -7,6 +7,7 @@ import { useI18n } from 'vue-i18n'
 import { useGlobalStore } from 'src/stores/global-store'
 import { useAccountStore } from 'stores/account-store'
 import { useItemStore } from 'stores/item-store'
+import { nextAwardsBoundary, useAwardsStore } from 'stores/awards-store'
 import { scrollPosDirect } from 'src/common'
 import { checkSearchName } from 'src/common/item-name'
 
@@ -59,7 +60,8 @@ const asideHeight = computed<string>(
   () => `calc(100vh - ${screen.value.gt.sm ? gs.offsetTop : 0}px)`
 )
 const asideTop = computed<string>(() => `${gs.offsetTop + 10}px`)
-const newAwards = computed(() => is.awards > 0)
+const awards = useAwardsStore()
+const newAwards = computed(() => awards.count > 0)
 const d4Filter = ref<InstanceType<typeof D4FilterComponent>>()
 const showSeason = computed(() =>
   ['tradeList', 'itemInfo'].includes(route.name as string) &&
@@ -74,8 +76,39 @@ useMeta(() => ({
   } : {}
 }))
 
+let awardsTimer: ReturnType<typeof setTimeout>
+let boundary = 0
+const refreshAwards = () => {
+  clearTimeout(awardsTimer)
+  const now = Date.now()
+  if (now >= boundary) {
+    awards.clear()
+    boundary = nextAwardsBoundary(now)
+  }
+  if (document.hidden) {
+    // Do not restore another session's unmasked results from a background tab.
+    if (route.name === 'awards') awards.clear()
+    return
+  }
+  const interval = awards.status === 'published' ? 15 * 60_000 : 60_000
+  awardsTimer = setTimeout(refreshAwards, Math.min(boundary - now, interval))
+  void awards.load(route.name === 'awards')
+}
+
 onMounted(() => {
   void gs.loadCatalog(props.lang || 'ko').catch(() => {})
+  refreshAwards()
+  document.addEventListener('visibilitychange', refreshAwards)
+})
+onUnmounted(() => {
+  clearTimeout(awardsTimer)
+  document.removeEventListener('visibilitychange', refreshAwards)
+  awards.clear()
+})
+watch([() => route.name, () => as.info.id], ([, id], [, previous]) => {
+  if (!boundary) return
+  if (id !== previous) awards.clear()
+  refreshAwards()
 })
 
 const myTweak = (offset: number): void => {

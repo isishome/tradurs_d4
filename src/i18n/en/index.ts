@@ -717,7 +717,7 @@ export default {
         {
           type: 'answer',
           contents:
-            '→ One of the items from the top users in each category of the weekly awards will appear as a sticky.'
+            '→ Once last week’s awards are final, we randomly pick a public first-place winner with active listings in your selected market, then pin one of their listings at random. Each winner gets one chance, even if they won several categories. A vacant first place does not pass to the runner-up.'
         },
         {
           type: 'question',
@@ -1341,8 +1341,10 @@ export default {
     }
   ],
   awards: {
-    description:
-      '* Awards rankings are calculated based on internally determined criteria, not just the sum of data for each event',
+    pending: 'Last week’s awards are being calculated. Rankings and pinned listings will be available once the results are final.',
+    delayed: 'Last week’s awards are delayed. Please check back later.',
+    error: 'Could not load the awards. Please try again.',
+    vacant: 'First place vacant',
     highPriced: {
       category: 'Top 5 selling prices for the past week',
       desc: ''
@@ -1352,16 +1354,16 @@ export default {
       desc: ''
     },
     mostSold: {
-      category: 'Top 5 sales in the past week',
+      category: 'Top 5 sellers last week',
       unit: '',
       desc: ''
     },
     mostPurchased: {
-      category: 'Top 5 most purchased in the past week',
+      category: 'Top 5 buyers last week',
       unit: '',
       desc: ''
     },
-    noData: 'No awards'
+    noData: 'Last week’s results are final. There are no awards to display.'
   },
   socket: {
     '0900': 'Notify information authentication failed',

@@ -156,12 +156,6 @@ export interface Awards {
   mostPurchased: Array<Award>
 }
 
-export interface AwardsItem {
-  itemId: number
-  hardcore: boolean
-  ladder: boolean
-}
-
 export interface RunewordSet extends ILabel {
   season: number
   tradeable?: boolean | number
@@ -285,8 +279,6 @@ export const useItemStore = defineStore('item', {
     types: [] as Array<ItemType>,
     equipClasses: [] as Array<EquipmentClass>,
     attributeTypes: [] as Array<AttributeType>,
-    awards: 0 as number,
-    rewardItems: [] as Array<Item>,
     properties: {
       data: [] as Array<Property>,
       loading: false,
@@ -752,7 +744,10 @@ export const useItemStore = defineStore('item', {
         const data = LocalStorage.getItem<string>('base') ?? ''
         if (!!data && this.base.request === 0) {
           this.base.request++
-          Object.assign(this, JSON.parse(data))
+          const catalog = JSON.parse(data)
+          // Old base caches included the previous week's menu badge.
+          delete catalog.awards
+          Object.assign(this, catalog)
           resolve()
         } else if (this.base.request === 0) {
           this.base.request++
@@ -760,8 +755,10 @@ export const useItemStore = defineStore('item', {
           this.$api
             .get('/d4/item/base')
             .then((response) => {
-              LocalStorage.setItem('base', JSON.stringify(response.data))
-              Object.assign(this, response.data)
+              const catalog = { ...response.data }
+              delete catalog.awards
+              LocalStorage.setItem('base', JSON.stringify(catalog))
+              Object.assign(this, catalog)
             })
             .finally(() => {
               this.base.loading = false
@@ -912,24 +909,13 @@ export const useItemStore = defineStore('item', {
         } else resolve()
       })
     },
-    getReward(options?: { timeout?: number }) {
-      return new Promise<Array<Item>>((resolve, reject) => {
-        this.$api
-          .get('/d4/item/reward', {
-            ...options,
-            params: {
-              hardcore: this.storage.data.hardcore,
-              ladder: this.storage.data.ladder
-            }
-          })
-          .then((response) => {
-            this.rewardItems = response.data
-            resolve(response.data)
-          })
-          .catch((e) => {
-            reject(e)
-          })
+    async getReward(options?: { timeout?: number }) {
+      const { hardcore, ladder } = this.storage.data
+      const { data } = await this.$api.get<Item[]>('/d4/item/reward', {
+        ...options,
+        params: { hardcore, ladder }
       })
+      return data
     },
     getItems(
       page: number,
@@ -1197,18 +1183,6 @@ export const useItemStore = defineStore('item', {
           .post('/d4/item/favorite', { itemId, favorite })
           .then(() => {
             resolve()
-          })
-          .catch((e) => {
-            reject(e)
-          })
-      })
-    },
-    getAwards() {
-      return new Promise<Awards>((resolve, reject) => {
-        this.$api
-          .get('/d4/awards')
-          .then((response) => {
-            resolve(response.data)
           })
           .catch((e) => {
             reject(e)

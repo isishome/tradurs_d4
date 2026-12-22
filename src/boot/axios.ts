@@ -76,6 +76,11 @@ export default boot(
           error.response && error.response.status ? error.response.status : null
         if (import.meta.env.QUASAR_SERVER || dismiss) return Promise.reject(error)
 
+        // The awards page renders its own retry state. A background badge
+        // failure must not interrupt other pages or mask their notifications.
+        if (config?.method === 'get' && config.url === '/d4/awards' &&
+            status !== 401 && status !== 403) return Promise.reject(error)
+
         const payload = error.response?.data || error.message
         const message = payload?.body || payload
         const until = localDateTime(payload?.suspendedUntil, i18n.global.locale.value, true)

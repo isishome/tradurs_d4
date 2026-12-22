@@ -6,7 +6,8 @@
   "author": "SeraSome",
   "private": true,
   "scripts": {
-    "test": "npm run check:ssr-source && npm run test:ocr:client && npm run test:consent && npm run test:attribute && npm run test:item-draft && npm run test:fixed-item && npm run test:statistics && npm run test:account-time",
+    "test": "npm run check:ssr-source && npm run test:ocr:client && npm run test:consent && npm run test:attribute && npm run test:item-draft && npm run test:fixed-item && npm run test:statistics && npm run test:account-time && npm run test:awards",
+    "test:awards": "node --test tests/awards/awards.test.mjs",
     "test:account-time": "node --test tests/account-time/account-time.test.mjs",
     "test:statistics": "node --test tests/statistics/trade-statistics.test.mjs",
     "check:ssr-source": "node scripts/check-ssr-source.mjs",
